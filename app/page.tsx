@@ -49,13 +49,6 @@ export default function PathshiftEditor() {
   usePlayheadPathEditing();
   const autosave = useDocumentAutosave();
   const playbackActive = useEditorPlayback();
-  const {
-    inputRef: fileInputRef,
-    isDraggingFile,
-    openFilePicker: openSVGImport,
-    importFiles,
-    dragHandlers,
-  } = useProjectImport();
   const handleExport = useProjectExport();
 
   // Everything comes from the store (single source of truth)
@@ -92,6 +85,17 @@ export default function PathshiftEditor() {
   const visibleHeight = useVisualViewportHeight();
   const [mobileSheet, setMobileSheet] = React.useState<MobileSheet | null>(null);
 
+  const showDesign = React.useCallback(() => {
+    if (compact) setMobileSheet("design");
+    else setInspectorCollapsed(false);
+  }, [compact]);
+  const {
+    inputRef: fileInputRef,
+    isDraggingFile,
+    openFilePicker: openSVGImport,
+    importPickedFiles,
+    dragHandlers,
+  } = useProjectImport(showDesign);
   React.useEffect(() => {
     try {
       setInspectorCollapsed(localStorage.getItem("pathshift:panel:inspector") === "1");
@@ -317,10 +321,8 @@ export default function PathshiftEditor() {
 
       <Onboarding
         compact={compact}
-        onShowDesign={() => {
-          if (compact) setMobileSheet("design");
-          else setInspectorCollapsed(false);
-        }}
+        onShowDesign={showDesign}
+        onImport={() => openSVGImport(true)}
       />
       {compact ? (
         <>
@@ -419,7 +421,7 @@ export default function PathshiftEditor() {
         className="hidden"
         onChange={(e) => {
           const files = e.target.files;
-          if (files) void importFiles(Array.from(files));
+          if (files) void importPickedFiles(Array.from(files));
           e.target.value = "";
         }}
       />
@@ -439,7 +441,7 @@ export default function PathshiftEditor() {
         onOpenHelp={() => setHelpOpen(true)}
         onLoadSample={loadSample}
         onExport={handleExport}
-        onOpenImport={openSVGImport}
+        onOpenImport={() => openSVGImport()}
         onToggleLayers={toggleLayersPanel}
         onToggleInspector={toggleInspectorPanel}
         onToggleTimeline={toggleTimeline}

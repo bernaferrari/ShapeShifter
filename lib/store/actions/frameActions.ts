@@ -102,10 +102,10 @@ export function createFrameActions(
   defaults: FrameActionDefaults,
 ): Pick<EditorState, FrameActionKeys> {
   return {
-    addFrame: () => {
+    addFrame: (template) => {
       const state = get();
       const savedFrames = saveActiveFrame(state);
-      const name = `Frame ${savedFrames.length + 1}`;
+      const name = template?.name ?? `Frame ${savedFrames.length + 1}`;
       const gap = 24;
       const rightEdge = savedFrames.reduce(
         (max, frame) =>
@@ -120,10 +120,10 @@ export function createFrameActions(
         name,
         x: savedFrames.length ? rightEdge + gap : 40,
         y: topEdge,
-        layers: cloneLayers(defaults.layers),
-        vector: { ...defaults.vector, id: `vector-${Date.now()}`, name },
-        animation: { ...defaults.animation, id: `anim-${Date.now()}` },
-        hiddenLayerIds: [],
+        layers: cloneLayers(template?.layers ?? defaults.layers),
+        vector: { ...(template?.vector ?? defaults.vector), id: `vector-${Date.now()}`, name },
+        animation: { ...(template?.animation ?? defaults.animation), id: `anim-${Date.now()}` },
+        hiddenLayerIds: [...(template?.hiddenLayerIds ?? [])],
       };
       state.pushHistory();
       set({
@@ -135,7 +135,7 @@ export function createFrameActions(
         layers: cloneLayers(frame.layers),
         vector: structuredClone(frame.vector),
         animation: structuredClone(frame.animation),
-        hiddenLayerIds: [],
+        hiddenLayerIds: [...frame.hiddenLayerIds],
         selectedLayerId: getFirstEditableLayerId(frame.layers),
         selectedLayerIds: [],
         selectedLayerRefs: [],

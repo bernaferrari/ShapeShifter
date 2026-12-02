@@ -278,7 +278,7 @@ export interface EditorState {
   syncActiveOwner: (options?: { includeAnimation?: boolean }) => void;
 
   // Workspace frame actions
-  addFrame: () => void;
+  addFrame: (template?: CanvasFrame) => void;
   duplicateFrame: () => void;
   renameFrame: (id: string, name: string) => void;
   deleteFrame: (id: string) => void;

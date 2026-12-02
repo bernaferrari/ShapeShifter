@@ -43,7 +43,7 @@ interface ToolbarProps {
   onLoadSample: (index: number) => void;
   onTogglePlay: () => void;
   showPlayback?: boolean;
-  onOpenSVGImport: () => void;
+  onOpenSVGImport: (newArtboard?: boolean) => void;
   onShowHelp: () => void;
   onOpenCommand: () => void;
   onOpenAgentTools?: () => void;
@@ -409,7 +409,10 @@ function MainMenu({
           <DropdownMenuSubTrigger>File</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-56">
             <DropdownMenuItem onClick={onNewProject}>New project…</DropdownMenuItem>
-            <DropdownMenuItem onClick={onOpenSVGImport}>
+            <DropdownMenuItem onClick={() => onOpenSVGImport(true)}>
+              Import SVG as artboard…
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onOpenSVGImport()}>
               Import SVG, XML or project…
             </DropdownMenuItem>
             <DropdownMenuSeparator />

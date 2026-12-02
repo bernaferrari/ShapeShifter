@@ -43,6 +43,8 @@ import { InlineSelect, NumberRow, Section } from "./inspector/InspectorControls"
 import { LayerAppearanceSections } from "./inspector/LayerAppearanceSections";
 import { FrameDesignPanel, LayerTransformSection } from "./inspector/InspectorPanels";
 import { MorphPrepareSection } from "./inspector/MorphPrepareSection";
+import { TimelineCurrentTimeInput } from "./timeline/TimelineLiveState";
+import { timelineUnitSuffix } from "./timeline/timelineScale";
 import { MotionPresetsSection } from "./inspector/MotionPresetsSection";
 import { BooleanOperationsPanel } from "./BooleanOperations";
 import { PathDataEditor } from "./inspector/PathDataEditor";
@@ -573,7 +575,11 @@ export function Inspector() {
         }
       />
 
+      {mobileHeader && single && animatedPropertyCount > 0 && <DesignPlayhead />}
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {single && currentLayer && (
+          <MotionPresetsSection layer={currentLayer} center={layerCenter(currentLayer)} />
+        )}
         <MorphPrepareSection />
         {multiCount > 1 && allPaths && <BooleanOperationsPanel />}
         <LayerTransformSection
@@ -602,10 +608,6 @@ export function Inspector() {
             count={multiCount}
             onChange={updateLayer}
           />
-        )}
-
-        {single && currentLayer && (
-          <MotionPresetsSection layer={currentLayer} center={layerCenter(currentLayer)} />
         )}
 
         {/* The raw command list is the most technical part of the panel; collapsed until asked for. */}
@@ -815,6 +817,34 @@ function DocumentPanel() {
           <p>Select a layer to edit it. Click ◇ next to any property to animate it.</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function DesignPlayhead() {
+  const progress = useEditorStore((state) => state.progress);
+  const duration = useEditorStore((state) => state.animation.duration);
+  const unit = useTimelineViewSettings((state) => state.unit);
+  const fps = useTimelineViewSettings((state) => state.fps);
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-xs">
+      <span>Playhead</span>
+      <input
+        type="range"
+        aria-label="Scrub animation"
+        className="h-11 min-w-0 flex-1 accent-primary"
+        min={0}
+        max={duration}
+        step="any"
+        value={progress * duration}
+        onChange={(event) => {
+          const store = useEditorStore.getState();
+          if (store.isPlaying) store.togglePlayback();
+          store.setProgress(event.currentTarget.valueAsNumber / Math.max(1, duration));
+        }}
+      />
+      <TimelineCurrentTimeInput color="var(--foreground)" unit={unit} fps={fps} />
+      <span>{timelineUnitSuffix(unit)}</span>
     </div>
   );
 }

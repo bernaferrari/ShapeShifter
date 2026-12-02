@@ -19,6 +19,7 @@ import {
   type MotionPreset,
   type MotionPresetId,
 } from "@/lib/pathshift/motion/motionPresets";
+import { useKeyframeToggles } from "./InspectorPanels";
 import { Section } from "./InspectorControls";
 
 // Previews rest on the finished pose and play while their row or menu item is pointed at.
@@ -101,8 +102,15 @@ export function MotionPresetsSection({
 }) {
   const blocks = useEditorStore((state) => state.animation.blocks);
   const duration = useEditorStore((state) => state.animation.duration);
+  const keyframeFor = useKeyframeToggles(layer, 1);
   const presets = motionPresetsForLayer(layer);
-  if (!presets.length) return null;
+  const properties = [
+    keyframeFor(["translateX", "translateY"], "Position"),
+    keyframeFor("rotation", "Rotation"),
+    keyframeFor(["scaleX", "scaleY"], "Scale"),
+    keyframeFor("alpha", "Opacity"),
+  ].filter((item) => item && !item.animated);
+  if (!presets.length && !properties.length) return null;
 
   const applied = appliedMotionPresets(layer, blocks, duration);
   const ownBlocks = blocks.filter((block) => String(block.layerId) === String(layer.id));
@@ -125,18 +133,26 @@ export function MotionPresetsSection({
           <DropdownMenuTrigger
             render={
               <Button
-                size="icon-sm"
-                variant="ghost"
-                className="size-7 text-muted-foreground hover:text-foreground"
+                size="sm"
+                variant="secondary"
+                className="h-7 gap-1 px-2 text-xs pointer-coarse:h-10"
                 disabled={layer.locked}
-                aria-label="Add motion"
+                aria-label="Animate layer"
                 title="Add motion"
               />
             }
           >
-            <Plus className="size-3.5" />
+            <Plus className="size-3.5" /> Animate
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
+            {properties.map(
+              (item) =>
+                item && (
+                  <DropdownMenuItem key={item.label} onClick={item.onClick}>
+                    {item.label}
+                  </DropdownMenuItem>
+                ),
+            )}
             {presets.map((preset) => {
               const isApplied = applied.includes(preset);
               return (
@@ -168,6 +184,11 @@ export function MotionPresetsSection({
         </DropdownMenu>
       }
     >
+      {ownBlocks.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Move the playhead, then edit an animated value to set a keyframe.
+        </p>
+      )}
       {applied.length ? (
         <div className="-mx-1 space-y-0.5">
           {applied.map((preset) => (
@@ -183,8 +204,8 @@ export function MotionPresetsSection({
                 0–{Math.round(duration)} ms
               </span>
               <Button
-                size="icon-sm"
-                variant="ghost"
+                size="sm"
+                variant="secondary"
                 className="size-7 text-muted-foreground hover:text-foreground"
                 disabled={layer.locked}
                 onClick={() => remove(preset)}

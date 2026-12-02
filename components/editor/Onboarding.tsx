@@ -9,9 +9,11 @@ import { useInspectorView } from "./inspector/inspectorView";
 const STORAGE_KEY = "pathshift:onboarding:dismissed";
 
 export function Onboarding({
+  onImport,
   onShowDesign,
   compact,
 }: {
+  onImport: () => void;
   onShowDesign?: () => void;
   compact: boolean;
 }) {
@@ -184,10 +186,13 @@ export function Onboarding({
       aria-label="Getting started"
       className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 py-1"
     >
-      <p className="text-xs text-muted-foreground">
+      <p className="hidden text-xs text-muted-foreground sm:block">
         {compact ? "Tap + to draw." : "Press Play to preview the morph, or P to draw a path."}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1">
+        <Button size="sm" variant="secondary" onClick={onImport}>
+          Import SVG
+        </Button>
         {secondary}
         {primary}
       </div>
