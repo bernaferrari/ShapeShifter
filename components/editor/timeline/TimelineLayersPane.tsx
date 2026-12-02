@@ -19,7 +19,7 @@ import {
 } from "./timelineLayout";
 
 const SELECTION_COLOR = "var(--primary)";
-const ROW_SELECTED = "bg-primary/10";
+const ROW_SELECTED = "bg-primary/20";
 
 const sameLayer = (row: TimelineRow | undefined, frameId: string, layerId: string | number) =>
   row?.kind === "property" && row.frameId === frameId && String(row.layer.id) === String(layerId);

@@ -786,7 +786,7 @@ export function LayerTimeline({
                     {showLabel && (
                       <span
                         className={cn(
-                          "absolute bottom-[10px] whitespace-nowrap text-[10px] tabular-nums leading-none text-muted-foreground",
+                          "absolute bottom-[10px] whitespace-nowrap text-[11px] tabular-nums leading-none text-foreground/80",
                           atEnd ? "-translate-x-full pr-0.5" : "left-0 pl-[3px]",
                         )}
                       >

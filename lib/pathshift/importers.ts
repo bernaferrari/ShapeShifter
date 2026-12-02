@@ -418,7 +418,7 @@ function getStyle(
   const get = (name: string): string => {
     const own = inlineStyle.get(name) ?? element.getAttribute(name);
     if (own && own !== "inherit") return own;
-    if (name !== "opacity" || own === "inherit") {
+    if ((name !== "opacity" && name !== "display") || own === "inherit") {
       let parent = element.parentElement;
       while (parent) {
         const style = parent.getAttribute("style") ?? "";
@@ -441,7 +441,7 @@ function getStyle(
   const stroke = get("stroke");
   const fillOpacity = Number(get("fill-opacity") || 1);
   const strokeOpacity = Number(get("stroke-opacity") || 1);
-  const strokeWidth = Number(get("stroke-width") || 1);
+  const strokeWidth = Number((get("stroke-width") || "1").trim().replace(/px$/i, ""));
 
   // Resolve a url(#id) gradient fill into the model (solid fill stays a string).
   const fillRefId = fill ? urlRef(fill) : null;
@@ -457,6 +457,7 @@ function getStyle(
   }
 
   return {
+    visible: get("display") !== "none",
     alpha: Math.max(0, Math.min(1, Number(get("opacity") || 1))),
     strokeDasharray: get("stroke-dasharray") || undefined,
     ...(fillGradient ? { fillGradient } : {}),
@@ -620,15 +621,16 @@ function walkSvgChildren(
       counter.n++;
       const name = child.getAttribute("id") || `${namePrefix}_group_${counter.n}`;
       const emptyPath = ensureStableCommandIds(parsePath(""));
+      const style = getStyle(child);
       layers.push({
         id: groupId,
         name,
         type: "group",
-        alpha: getStyle(child).alpha,
+        alpha: style.alpha,
         from: emptyPath,
         to: emptyPath,
         pathData: emptyPath,
-        visible: true,
+        visible: style.visible,
         locked: false,
         parentId,
       } satisfies Layer);
@@ -696,6 +698,10 @@ export function importLayersFromSvg(svgText: string, namePrefix = "svg") {
 
     // Wrap in a <g> with the combined transform and insert in place of <use>
     const wrapper = doc.createElementNS("http://www.w3.org/2000/svg", "g");
+    for (const attr of Array.from(use.attributes)) {
+      if (!["href", "x", "y", "width", "height", "transform"].includes(attr.localName))
+        wrapper.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+    }
     if (combined) wrapper.setAttribute("transform", combined);
 
     if (referenced.tagName.toLowerCase() === "symbol") {
@@ -726,10 +732,11 @@ export function importLayersFromSvg(svgText: string, namePrefix = "svg") {
     wrapper.appendChild(shape);
   }
   const root = doc.documentElement;
-  const rootOpacity = getStyle(root).alpha;
-  if (rootOpacity !== 1) {
+  const rootStyle = getStyle(root);
+  if (rootStyle.alpha !== 1 || !rootStyle.visible) {
     const wrapper = doc.createElementNS("http://www.w3.org/2000/svg", "g");
-    wrapper.setAttribute("opacity", String(rootOpacity));
+    wrapper.setAttribute("opacity", String(rootStyle.alpha));
+    if (!rootStyle.visible) wrapper.setAttribute("display", "none");
     for (const child of Array.from(root.children)) wrapper.appendChild(child);
     root.appendChild(wrapper);
   }

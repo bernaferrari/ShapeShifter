@@ -253,6 +253,20 @@ export function Onboarding({
     </Button>
   );
 
+  if (inline)
+    return (
+      <section
+        aria-label="Getting started"
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 py-1"
+      >
+        <p className="text-xs text-muted-foreground">Tap + to draw.</p>
+        <div className="flex items-center gap-1">
+          {secondary}
+          {primary}
+        </div>
+      </section>
+    );
+
   return (
     <div
       role="dialog"

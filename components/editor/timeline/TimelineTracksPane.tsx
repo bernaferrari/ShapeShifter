@@ -14,7 +14,7 @@ import type { TimelineSnapTarget } from "./timelineTiming";
 import { TimelineTrackLane, TimelineContentPlayhead } from "./TimelineTrackLane";
 import { ROW_COMPACT_HEIGHT, ROW_LAYER_HEIGHT, ROW_PROPERTY_HEIGHT } from "./timelineLayout";
 
-const ROW_SELECTED = "bg-primary/10";
+const ROW_SELECTED = "bg-primary/20";
 
 function ReadonlyPropertyRail({ block, duration }: { block: TimelineBlock; duration: number }) {
   const start = (block.startTime / duration) * 100;

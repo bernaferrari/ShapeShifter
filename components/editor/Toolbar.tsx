@@ -184,13 +184,8 @@ export function Toolbar({
             <TooltipTrigger
               render={
                 <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    "size-8 text-muted-foreground hover:text-foreground",
-                    isPlaying &&
-                      "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
-                  )}
+                  size="sm"
+                  className="h-8 gap-1.5 px-2.5 text-xs pointer-coarse:min-h-11"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? "Pause" : "Play"}
                 />
@@ -201,6 +196,7 @@ export function Toolbar({
               ) : (
                 <Play className="size-4 fill-current" strokeWidth={0} />
               )}
+              <span className="hidden sm:inline">{isPlaying ? "Pause" : "Play"}</span>
             </TooltipTrigger>
             <TooltipContent>
               {isPlaying ? "Pause" : "Play"} <Kbd>Space</Kbd>
@@ -208,7 +204,7 @@ export function Toolbar({
           </Tooltip>
         )}
         <ExportDialog>
-          <Button size="sm" className="h-8 px-3.5 text-[12px] font-medium">
+          <Button variant="secondary" size="sm" className="h-8 px-3.5 text-[12px] font-medium">
             Export
           </Button>
         </ExportDialog>

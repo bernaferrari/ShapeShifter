@@ -22,6 +22,22 @@ describe("SVG import fidelity", () => {
     expect(layers[0].alpha).toBe(0.2);
     expect(layers[1].alpha).toBe(0.5);
   });
+  it("preserves instance paint, hidden layers and pixel stroke lengths", () => {
+    const layers = importLayersFromSvg(
+      svg(`
+      <defs><path id="shape" d="M1 1h3v3Z"/></defs>
+      <use href="#shape" fill="#ff0000" />
+      <path id="line" d="M1 8h8" stroke="blue" stroke-width="2px"/>
+      <path id="guide" d="M1 15h6v3Z" style="display:none"/>
+      <g id="hiddenGroup" display="none">${path}</g>
+    `),
+    );
+    expect(layers[1].fillColor).toBe("#ff0000");
+    expect(layers.find((layer) => layer.name === "line")?.strokeWidth).toBe(2);
+    expect(layers.find((layer) => layer.name === "guide")?.visible).toBe(false);
+    expect(layers.find((layer) => layer.name === "hiddenGroup")?.visible).toBe(false);
+    expect(layers.at(-1)?.visible).toBe(true);
+  });
   it("preserves dash arrays", () => {
     expect(
       importLayersFromSvg(svg('<path stroke-dasharray="2 2" d="M0 0L1 1"/>'))[0].strokeDasharray,

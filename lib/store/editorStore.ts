@@ -685,7 +685,7 @@ export const useEditorStore = create<EditorState>((rawSet, get) => {
     morphPreview: null,
     frames: initialFrames.map(cloneFrame),
     selectedFrameId: initialFrame.id,
-    selectedFrameIds: [],
+    selectedFrameIds: [initialFrame.id],
     rootLayers: [],
     rootAnimation: structuredClone(initialRootAnimation),
     rootHiddenLayerIds: [],
@@ -702,17 +702,15 @@ export const useEditorStore = create<EditorState>((rawSet, get) => {
     canUndo: false,
     canRedo: false,
     selectedLayerId: getFirstEditableLayerId(initialLayers),
-    selectedLayerIds: [getFirstEditableLayerId(initialLayers)],
-    selectedLayerRefs: [
-      { ownerId: initialFrame.id, layerId: getFirstEditableLayerId(initialLayers) },
-    ],
+    selectedLayerIds: [],
+    selectedLayerRefs: [],
     editingSide: "from",
     isActionMode: false,
     selection: null,
     selectedPoints: [],
     selectedSubPaths: [],
     hasCanvasSelection: true,
-    selectionKind: "layer",
+    selectionKind: "frame",
     isPlaying: false,
     progress: 0,
     speed: 1,
@@ -736,7 +734,7 @@ export const useEditorStore = create<EditorState>((rawSet, get) => {
     preferredExportFormat: "avd",
 
     // World camera (1el Phase 2 foundation)
-    worldViewport: computeFramesViewport(initialFrames),
+    worldViewport: computeFramesViewport([initialFrame]),
     detailViewport: computeVectorViewport(initialVector),
     // Figma default: Move tool (vector via A / double-click).
     toolMode: "select",

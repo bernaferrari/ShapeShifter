@@ -203,7 +203,7 @@ export function KeyframeToggle({
       aria-pressed={keyframe.active}
       title={keyframe.label}
     >
-      <KeyframeDiamond active={keyframe.active} animated={keyframe.animated} />
+      <KeyframeDiamond size={9} active={keyframe.active} animated={keyframe.animated} />
     </button>
   );
   if (!keyframe.removeAnimation) return <span className={KEYFRAME_SLOT}>{diamond}</span>;
