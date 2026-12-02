@@ -91,6 +91,10 @@ export function TimelineKeyframeMarker({
             left: `${(time / duration) * 100}%`,
             maxWidth: Number.isFinite(hitSpan) ? `${(hitSpan / duration) * 100}%` : undefined,
           }}
+          // A hold on a marker retimes it. Only empty lane space opens the lane menu.
+          onTouchStart={(event) => {
+            if (event.touches.length === 1) event.stopPropagation();
+          }}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             if (event.pointerType !== "touch") event.stopPropagation();

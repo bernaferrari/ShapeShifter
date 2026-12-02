@@ -148,7 +148,14 @@ export function MotionPresetsSection({
             {properties.map(
               (item) =>
                 item && (
-                  <DropdownMenuItem key={item.label} onClick={item.onClick}>
+                  <DropdownMenuItem
+                    key={item.label}
+                    onClick={() => {
+                      item.onClick();
+                      // This workflow continues in Design, where the next value is authored.
+                      useEditorStore.getState().setKeyframeEditorOpen(false);
+                    }}
+                  >
                     {item.label}
                   </DropdownMenuItem>
                 ),

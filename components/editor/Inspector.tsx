@@ -577,7 +577,7 @@ export function Inspector() {
 
       {mobileHeader && single && animatedPropertyCount > 0 && <DesignPlayhead />}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {single && currentLayer && (
+        {single && animatedPropertyCount === 0 && (
           <MotionPresetsSection layer={currentLayer} center={layerCenter(currentLayer)} />
         )}
         <MorphPrepareSection />
@@ -601,6 +601,9 @@ export function Inspector() {
           }
         />
 
+        {single && animatedPropertyCount > 0 && (
+          <MotionPresetsSection layer={currentLayer} center={layerCenter(currentLayer)} />
+        )}
         {allPaths && (
           <LayerAppearanceSections
             layer={liveLayer!}
@@ -827,7 +830,7 @@ function DesignPlayhead() {
   const unit = useTimelineViewSettings((state) => state.unit);
   const fps = useTimelineViewSettings((state) => state.fps);
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-xs">
+    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-xs [&_input[type=text]]:h-11 [&_input[type=text]]:text-base">
       <span>Playhead</span>
       <input
         type="range"

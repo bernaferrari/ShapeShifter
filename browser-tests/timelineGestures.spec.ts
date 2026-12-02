@@ -161,7 +161,7 @@ for (const mobile of [true, false]) {
         const a = { id: 1, x: box.x + box.width / 2, y: box.y + box.height / 2 };
         await touch("touchStart", [a]);
         // Keyframes pick up only after a still hold; a quick swipe scrolls.
-        if (kind === "keyframe") await page.waitForTimeout(TOUCH_HOLD_MS + 100);
+        if (kind === "keyframe") await page.waitForTimeout(Math.max(TOUCH_HOLD_MS, 500) + 100);
         a.x -= 20;
         await touch("touchMove", [a]);
         if (kind === "duration")

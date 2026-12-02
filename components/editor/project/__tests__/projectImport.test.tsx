@@ -6,11 +6,35 @@ import { exportProjectJSON } from "@/lib/pathshift/exporter";
 import { createZip } from "@/lib/pathshift/zip";
 import { serializeLiveProject } from "@/lib/store/exportDocument";
 import { PAGE_ROOT_ID, useEditorStore } from "@/lib/store/editorStore";
-import { importEditorText, importEditorZip } from "../useProjectImport";
+import { importEditorText, importEditorZip, importSvgArtboard } from "../useProjectImport";
 
 describe("project import pipeline", () => {
   beforeEach(() => {
     useEditorStore.getState().resetProject();
+  });
+
+  it("selects a whole multi-path SVG on its own correctly sized artboard", () => {
+    const before = useEditorStore.getState();
+    importSvgArtboard(
+      "dots.svg",
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 32 40"><circle cx="15" cy="25" r="2"/><circle cx="24" cy="30" r="3"/></svg>',
+    );
+    const after = useEditorStore.getState();
+    expect(after.frames).toHaveLength(before.frames.length + 1);
+    expect(after.vector).toMatchObject({ width: 32, height: 40 });
+    expect(after.layers[0]).toMatchObject({
+      type: "group",
+      name: "dots",
+      id: after.selectedLayerId,
+    });
+    expect(after.layers.slice(1).map((layer) => layer.parentId)).toEqual([
+      after.selectedLayerId,
+      after.selectedLayerId,
+    ]);
+    after.undo();
+    expect(useEditorStore.getState().frames.map((frame) => frame.id)).toEqual(
+      before.frames.map((frame) => frame.id),
+    );
   });
 
   it("reopens the active page and preserves the native graph while navigating owners", () => {

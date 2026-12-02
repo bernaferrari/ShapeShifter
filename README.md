@@ -47,13 +47,9 @@ or API key required.
 
 ## Your first animation
 
-1. **Choose artwork.** Start from a blank icon size or a template in
-   **File → New project**, import an SVG or Android XML through **File**, or
-   draw a path with the Pen tool.
-2. **Add motion.** Select a layer and choose a preset in the inspector’s **Motion** section, or click
-   the diamond beside a property in **Design** to animate it.
-3. **Set another keyframe.** Move the playhead and change the property. Edit
-   the resulting timeline segment’s values and timing to refine the movement.
+1. **Choose artwork.** Choose **Import SVG** on the welcome screen or **File → Import SVG as artboard**. The editor sizes a new artboard to the SVG and selects its artwork.
+2. **Add motion.** In **Design → Motion**, choose **Animate → Animate Position**.
+3. **Set another keyframe.** Move the playhead to 500 ms and change **X**. On a phone, the scrubber and exact time field are in **Design**, above the property fields.
 4. **Make it feel right.** Press Play, scrub the timeline, and adjust easing.
    Use a preview range to focus on one part of the animation, or switch the
    timeline to the **graph editor** to see each value as a curve. Enable **Show

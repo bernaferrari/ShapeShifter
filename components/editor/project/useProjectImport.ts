@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 import { documentEditingIssues, validateEditorDocument } from "@/lib/pathshift/documentModel";
+import { generateId } from "@/lib/pathshift/ids";
+import { parsePath } from "@/lib/pathshift/pathUtils";
 import { importLayersFromSvg } from "@/lib/pathshift/importers";
 import {
   importAnimatedVectorBundle,
@@ -170,6 +172,23 @@ export function importSvgArtboard(fileName: string, text: string): ImportSummary
   const layers = importLayersFromSvg(new XMLSerializer().serializeToString(root), name);
   if (!layers.some((layer) => layer.type === "path")) throw new Error("No path data found in file");
   const frame = createBlankFrames(name, width, height)[0]!;
+  const roots = layers.filter((layer) => !layer.parentId);
+  if (roots.length > 1) {
+    const groupId = generateId("group");
+    for (const layer of roots) layer.parentId = groupId;
+    const empty = parsePath("");
+    layers.unshift({
+      id: groupId,
+      type: "group",
+      name,
+      visible: true,
+      locked: false,
+      from: empty,
+      to: empty,
+      pathData: empty,
+      alpha: 1,
+    });
+  }
   frame.layers = layers;
   const store = useEditorStore.getState();
   store.addFrame(frame);
