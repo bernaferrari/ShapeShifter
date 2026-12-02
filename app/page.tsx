@@ -93,6 +93,7 @@ export default function PathshiftEditor() {
     inputRef: fileInputRef,
     isDraggingFile,
     openFilePicker: openSVGImport,
+    importedArtboardId,
     importPickedFiles,
     dragHandlers,
   } = useProjectImport(showDesign);
@@ -320,7 +321,7 @@ export default function PathshiftEditor() {
       />
 
       <Onboarding
-        compact={compact}
+        importedArtboardId={importedArtboardId}
         onShowDesign={showDesign}
         onImport={() => openSVGImport(true)}
       />

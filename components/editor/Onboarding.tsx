@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { propertyLabel } from "@/lib/pathshift/propertyLabels";
 import { Button } from "@/components/ui/button";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { useAnimationExercise } from "./animationExercise";
@@ -9,13 +10,13 @@ import { useInspectorView } from "./inspector/inspectorView";
 const STORAGE_KEY = "pathshift:onboarding:dismissed";
 
 export function Onboarding({
+  importedArtboardId,
   onImport,
   onShowDesign,
-  compact,
 }: {
+  importedArtboardId: string | null;
   onImport: () => void;
   onShowDesign?: () => void;
-  compact: boolean;
 }) {
   const exercise = useAnimationExercise();
   const layers = useEditorStore((state) => state.layers);
@@ -156,9 +157,15 @@ export function Onboarding({
   }
   if (!visible) return null;
 
+  if (importedArtboardId) {
+    if (ownerId !== importedArtboardId) return null;
+    return <ImportedArtworkGuide key={ownerId} dismiss={dismiss} />;
+  }
+
   const primary = (
     <Button
       size="sm"
+      variant="secondary"
       className="h-8 px-3 text-[12px]"
       onClick={() => {
         dismiss();
@@ -177,7 +184,7 @@ export function Onboarding({
       onClick={dismiss}
       aria-label="Dismiss onboarding"
     >
-      Got it
+      Dismiss
     </Button>
   );
 
@@ -187,15 +194,82 @@ export function Onboarding({
       className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 py-1"
     >
       <p className="hidden text-xs text-muted-foreground sm:block">
-        {compact ? "Tap + to draw." : "Press Play to preview the morph, or P to draw a path."}
+        Import your artwork or learn with a practice icon.
       </p>
       <div className="ml-auto flex items-center gap-1">
-        <Button size="sm" variant="secondary" onClick={onImport}>
+        <Button size="sm" onClick={onImport}>
           Import SVG
         </Button>
-        {secondary}
         {primary}
+        {secondary}
       </div>
+    </section>
+  );
+}
+
+function ImportedArtworkGuide({ dismiss }: { dismiss: () => void }) {
+  const selectedId = useEditorStore((state) =>
+    state.selectionKind === "layer" && state.selectedLayerRefs.length <= 1
+      ? state.selectedLayerId
+      : null,
+  );
+  const animation = useEditorStore((state) => state.animation);
+  const time = useEditorStore((state) => state.progress * state.animation.duration);
+  const playing = useEditorStore((state) => state.isPlaying);
+  const tracks = animation.blocks.filter((block) => String(block.layerId) === String(selectedId));
+  const moves = animation.blocks.some((block) => block.fromValue !== block.toValue);
+  const [previewed, setPreviewed] = React.useState(false);
+  React.useEffect(() => {
+    if (playing && moves) setPreviewed(true);
+  }, [playing, moves]);
+  const first = tracks[0];
+  const onFirstKey = first && Math.abs(time - first.startTime) < 0.001;
+  const nextTime = first && first.startTime < animation.duration / 2 ? animation.duration : 0;
+  const property =
+    first?.propertyName === "translateX" || first?.propertyName === "translateY"
+      ? "X or Y"
+      : first
+        ? propertyLabel(first.propertyName)
+        : "";
+  const prompt = moves
+    ? previewed
+      ? "Use Export to download your animation."
+      : "Your animation is ready to preview."
+    : selectedId == null
+      ? "Select one layer or group to animate."
+      : !first
+        ? "In Design, choose Animate, then Animate Position to move your artwork."
+        : onFirstKey
+          ? "Your first keyframe is set. Move the playhead to choose when the motion ends."
+          : `Change ${property} in Design to set the next keyframe.`;
+
+  return (
+    <section
+      aria-label="Animate your SVG"
+      className="flex shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 py-1.5"
+    >
+      <p role="status" className="min-w-0 flex-1 text-xs leading-snug">
+        {prompt}
+      </p>
+      {!moves && onFirstKey && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            useEditorStore.getState().setProgress(nextTime === 0 ? 0 : 1);
+          }}
+        >
+          Go to {nextTime} ms
+        </Button>
+      )}
+      {moves && !previewed && (
+        <Button size="sm" onClick={() => useEditorStore.getState().togglePlayback()}>
+          Preview motion
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={dismiss} aria-label="Dismiss SVG guide">
+        Hide tips
+      </Button>
     </section>
   );
 }

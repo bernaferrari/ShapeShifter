@@ -205,6 +205,7 @@ export function useProjectImport(onArtworkImported?: () => void) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const svgArtboard = useRef(false);
+  const [importedArtboardId, setImportedArtboardId] = useState<string | null>(null);
   const openFilePicker = useCallback((newArtboard = false) => {
     if (!inputRef.current) return;
     svgArtboard.current = newArtboard;
@@ -246,6 +247,8 @@ export function useProjectImport(onArtworkImported?: () => void) {
               ? importSvgArtboard(file.name, await file.text())
               : importEditorText(file.name, await file.text());
           toast.success(summary.title, { description: summary.description });
+          if (newArtboard && summary.importedArtwork)
+            setImportedArtboardId(useEditorStore.getState().selectedFrameId);
           if (summary.importedArtwork) onArtworkImported?.();
         } catch (error) {
           toast.error(`Couldn’t import ${file.name}`, { description: String(error) });
@@ -315,5 +318,13 @@ export function useProjectImport(onArtworkImported?: () => void) {
   };
 
   const importPickedFiles = (files: File[]) => importFiles(files, svgArtboard.current);
-  return { importPickedFiles, inputRef, isDraggingFile, openFilePicker, importFiles, dragHandlers };
+  return {
+    importedArtboardId,
+    importPickedFiles,
+    inputRef,
+    isDraggingFile,
+    openFilePicker,
+    importFiles,
+    dragHandlers,
+  };
 }

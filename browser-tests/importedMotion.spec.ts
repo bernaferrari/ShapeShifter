@@ -43,6 +43,9 @@ test("animate an imported SVG, edit its timing in Design and export it for Andro
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 24 24"><path id="Signal" fill="#d83272" d="M12 26h6l2 4-2 4h-6Z"/></svg>',
     ),
   });
+  const guide = page.getByRole("region", { name: "Animate your SVG" });
+  await expect(guide.getByRole("status")).toContainText("Animate Position");
+  await expect(page.getByRole("region", { name: "Getting started" })).toHaveCount(0);
   await page.getByRole("button", { name: "Animate layer" }).click();
   await page.getByRole("menuitem", { name: "Animate Position", exact: true }).click();
   const time = page.getByRole("textbox", { name: "Current time in milliseconds" });
@@ -57,6 +60,9 @@ test("animate an imported SVG, edit its timing in Design and export it for Andro
   };
   const x = page.getByRole("textbox", { name: "X", exact: true });
   const originalX = Number(await x.inputValue());
+  await guide.getByRole("button", { name: "Go to 1000 ms" }).click();
+  await expect(time).toHaveValue("1000");
+  await expect(guide.getByRole("status")).toContainText("Change X or Y");
   // Set the endpoint, then add a midpoint hold long enough to absorb device refresh jitter.
   for (const [ms, dx] of [
     [1000, 10],
@@ -70,6 +76,10 @@ test("animate an imported SVG, edit its timing in Design and export it for Andro
     await x.press("Enter");
     await expect(x).toHaveValue(String(originalX + dx));
   }
+  await guide.getByRole("button", { name: "Preview motion" }).click();
+  await expect(guide.getByRole("status")).toContainText("Use Export");
+  await guide.getByRole("button", { name: "Dismiss SVG guide" }).click();
+  await expect(guide).toHaveCount(0);
   const frames = [];
   for (const ms of [0, 500, 1000]) {
     await seek(ms);
