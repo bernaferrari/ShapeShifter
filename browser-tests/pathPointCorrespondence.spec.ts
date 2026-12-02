@@ -16,8 +16,10 @@ test.beforeEach(async ({ page }, info) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Dismiss onboarding", exact: true }).click();
   if (info.project.name === "phone")
+    await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await page.getByRole("button", { name: "Upper", exact: true }).first().click();
+  if (info.project.name === "phone")
     await page.getByRole("button", { name: "Design", exact: true }).click();
-  else await page.getByRole("button", { name: "Upper", exact: true }).first().click();
   await page.getByRole("button", { name: "Focus path points" }).click();
   await page
     .getByRole("button", { name: /^Make edge .* curved$/ })

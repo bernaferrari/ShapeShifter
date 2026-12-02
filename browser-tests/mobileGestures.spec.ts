@@ -29,6 +29,11 @@ test("Fit frame focuses one frame and Fit all frames restores the overview", asy
   await page.getByRole("button", { name: "Dismiss onboarding", exact: true }).click();
   const canvas = page.locator('#editor-canvas svg[aria-label="World canvas"]');
   const width = () => canvas.evaluate((svg) => (svg as SVGSVGElement).viewBox.baseVal.width);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const initialWidth = await width();
+  await page.getByRole("button", { name: "Zoom options", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Fit all frames", exact: false }).click();
+  await expect.poll(width).toBeGreaterThan(initialWidth * 1.5);
   const overviewWidth = await width();
   if (info.project.name === "phone") {
     const fit = page.getByRole("button", { name: "Fit frame", exact: true });

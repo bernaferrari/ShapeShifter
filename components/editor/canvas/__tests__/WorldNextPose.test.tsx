@@ -134,12 +134,11 @@ describe("next pose canvas guide", () => {
       const trigger = rendered.container.querySelector('[aria-label="Timeline options"]')!;
       await chooseMenuItem(trigger, "Show next keyframe");
       expect(useTimelineViewSettings.getState().showNextPose).toBe(true);
-      expect(useEditorStore.getState()).toMatchObject({
-        layers: state.layers,
-        animation: state.animation,
-        history: state.history,
-        future: state.future,
-      });
+      const after = useEditorStore.getState();
+      expect(after.layers).toBe(state.layers);
+      expect(after.animation).toBe(state.animation);
+      expect(after.history).toBe(state.history);
+      expect(after.future).toBe(state.future);
       expect(JSON.parse(localStorage.getItem("pathshift:timeline-view")!).state.showNextPose).toBe(
         true,
       );

@@ -192,6 +192,27 @@ test("morph demo preview is the generated output and uses the same settings as d
   expect(await readFile((await result.path())!, "utf8")).toBe(source);
 });
 
+test("SVG artwork keeps its instance color, visibility and stroke width through export", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "icon.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+      <defs><path id="shape" d="M1 1h3v3Z"/></defs><use href="#shape" fill="#ff0000"/>
+      <path id="line" d="M1 8h8" stroke="#ee0000" stroke-width="2px"/>
+      <path id="guide" display="none" d="M1 15h6v3Z"/>
+    </svg>`),
+  });
+  await expect(page.getByText(/Imported.*layer/).first()).toBeVisible();
+  const output = (await download(page, "SVG Web · static")).content.toString();
+  expect(output).toContain('fill="#ff0000"');
+  expect(output).toMatch(/<path id="line"[^>]*stroke-width="2"/);
+  expect(output).not.toContain('id="guide"');
+});
+
 test("native clipboard paste imports SVG before the internal layer clipboard", async ({
   page,
   context,

@@ -228,14 +228,6 @@ export default function PathshiftEditor() {
           </div>
         </div>
       )}
-      {!compact && (
-        <Onboarding
-          onShowDesign={() => {
-            if (compact) setMobileSheet("design");
-            else setInspectorCollapsed(false);
-          }}
-        />
-      )}
       {timelineCollapsed && !compact && (
         <button
           type="button"
@@ -323,9 +315,15 @@ export default function PathshiftEditor() {
         canRedo={canRedo}
       />
 
+      <Onboarding
+        compact={compact}
+        onShowDesign={() => {
+          if (compact) setMobileSheet("design");
+          else setInspectorCollapsed(false);
+        }}
+      />
       {compact ? (
         <>
-          <Onboarding inline onShowDesign={() => setMobileSheet("design")} />
           <MobileWorkspace
             canvas={canvas}
             sheet={mobileSheet}

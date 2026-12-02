@@ -80,6 +80,8 @@ test("touch dragging a converted triangle point keeps the focused command editor
     page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
     await page.goto("/");
     await page.getByRole("button", { name: "Dismiss onboarding", exact: true }).click();
+    await page.getByRole("button", { name: "Layers", exact: true }).click();
+    await page.getByRole("button", { name: "Upper", exact: true }).first().click();
     await page.getByRole("button", { name: "Design", exact: true }).click();
     await page.getByRole("button", { name: "Focus path points" }).click();
     for (let index = 0; index < 3; index++)
@@ -120,8 +122,10 @@ test("add anchors, convert, undo, save and reload through the path command contr
   await page.goto("/");
   await page.getByRole("button", { name: "Dismiss onboarding", exact: true }).click();
   if (info.project.name === "phone")
+    await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await page.getByRole("button", { name: "Upper", exact: true }).first().click();
+  if (info.project.name === "phone")
     await page.getByRole("button", { name: "Design", exact: true }).click();
-  else await page.getByRole("button", { name: "Upper", exact: true }).first().click();
   await page.getByRole("button", { name: "Focus path points" }).click();
   await expect(page.getByText("5 points", { exact: true })).toBeVisible();
   const add = page.getByRole("button", { name: "Add point to shape 1", exact: true });

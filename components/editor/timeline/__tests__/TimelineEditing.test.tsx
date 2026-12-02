@@ -178,6 +178,18 @@ describe("timeline editing", () => {
 });
 
 describe("timeline transport drafts", () => {
+  it("keeps fractional playhead text selected for replacement on focus", () => {
+    useEditorStore.setState({ progress: 0.716568000000001 });
+    rendered = renderEditorComponent(<TimelineCurrentTimeInput color="var(--primary)" />);
+    const input = rendered.container.querySelector("input")!;
+    const displayed = input.value;
+    React.act(() => input.focus());
+    expect(input.value).toBe(displayed);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, displayed.length]);
+    React.act(() => input.blur());
+    expect(useEditorStore.getState().progress).toBe(0.716568000000001);
+  });
+
   it("pauses playback on time entry and Escape discards a typed time", () => {
     useEditorStore.setState({ progress: 0.25, isPlaying: true });
     rendered = renderEditorComponent(<TimelineCurrentTimeInput color="var(--primary)" />);

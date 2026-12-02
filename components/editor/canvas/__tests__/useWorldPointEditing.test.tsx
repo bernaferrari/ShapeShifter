@@ -36,6 +36,8 @@ beforeEach(() => {
         locked: false,
       }),
     ],
+    selectedFrameIds: [],
+    selectionKind: "layer",
     selectedLayerId: "path",
     selectedLayerIds: ["path"],
     selectedLayerRefs: [{ ownerId: baseline.selectedFrameId, layerId: "path" }],

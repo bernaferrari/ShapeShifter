@@ -19,6 +19,17 @@ async function project(page: Page) {
   return JSON.parse(await readFile((await file.path())!, "utf8")).document;
 }
 
+test("first-run drawing tools are tappable while the welcome prompt is visible", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "phone", "Touch workspace.");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Make an icon move" })).toBeVisible();
+  await page.getByRole("button", { name: "Add artwork" }).tap();
+  await page.getByRole("menuitem", { name: "Ellipse", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Done drawing" })).toBeVisible();
+});
+
 test("mobile tools switch modes and keep object actions in a compact toolbar", async ({
   page,
 }, info) => {

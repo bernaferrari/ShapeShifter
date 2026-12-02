@@ -122,8 +122,8 @@ export function TimelineCurrentTimeInput({
       onFocus={(event) => {
         const store = useEditorStore.getState();
         if (store.isPlaying) store.togglePlayback();
-        draftRef.current = String(store.progress * duration * multiplier);
-        setDraft(draftRef.current);
+        // Keep the displayed precision when selecting text. Reformatting on focus
+        // moves the caret to the end before the first replacement keystroke.
         event.currentTarget.select();
       }}
       onChange={(event) => {

@@ -1,6 +1,6 @@
 # Run Pathshift locally
 
-Pathshift uses Node.js 24.x and pnpm 11.22.0. The application and internal modules use the Pathshift name; the GitHub repository retains its original URL.
+Pathshift uses Node.js 24.x and pnpm 12.25.1. The application and internal modules use the Pathshift name; the GitHub repository retains its original URL.
 
 ## Start the editor
 
@@ -47,7 +47,7 @@ pnpm test
 pnpm build
 ```
 
-On machines with limited memory, run `pnpm test --maxWorkers=4`. To focus on a regression, pass its test-file path to `pnpm test`.
+The suite uses up to four workers. On machines with limited memory, run `pnpm test --maxWorkers=2`. To focus on a regression, pass its test-file path to `pnpm test`.
 
 ### Code map
 
