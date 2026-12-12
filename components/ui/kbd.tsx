@@ -3,6 +3,22 @@ import { cn } from "@/lib/utils";
 
 const MODIFIERS = new Set(["⌘", "⇧", "⌥", "⌃"]);
 
+const subscribe = () => () => {};
+const appleKeyboard = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+
+/** Use the same shortcut notation in the toolbar, help and command palette. */
+export function useAppleKeyboard() {
+  return React.useSyncExternalStore(subscribe, appleKeyboard, () => true);
+}
+
+const pcKeys: Record<string, string> = {
+  "⌘": "Ctrl",
+  "⇧": "Shift",
+  "⌥": "Alt",
+  "⌃": "Ctrl",
+  "⌫": "Backspace",
+};
+
 export function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
@@ -34,15 +50,16 @@ function capsFor(combo: string): string[] {
 }
 
 export function KeyCombo({ keys, className }: { keys: string; className?: string }) {
+  const apple = useAppleKeyboard();
   const alternatives = keys.split(" / ");
   return (
-    <span className={cn("inline-flex items-center gap-1", className)}>
+    <span className={cn("inline-flex flex-wrap items-center justify-end gap-1", className)}>
       {alternatives.map((alternative, index) => (
         <React.Fragment key={`${alternative}-${index}`}>
           {index > 0 && <span className="text-[11px] text-muted-foreground/60">or</span>}
           <span className="inline-flex items-center gap-0.5">
             {capsFor(alternative).map((cap, capIndex) => (
-              <Kbd key={`${cap}-${capIndex}`}>{cap}</Kbd>
+              <Kbd key={`${cap}-${capIndex}`}>{apple ? cap : (pcKeys[cap] ?? cap)}</Kbd>
             ))}
           </span>
         </React.Fragment>

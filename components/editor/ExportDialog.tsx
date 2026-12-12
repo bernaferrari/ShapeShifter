@@ -13,9 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { ChevronRight, Info, Loader2 } from "lucide-react";
+import { Check, ChevronRight, Download, Info, Loader2, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { recordExerciseExport } from "./animationExercise";
+import { downloadExport } from "./project/useProjectExport";
 import { toast } from "sonner";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { type ExportOptions } from "@/lib/pathshift/exporter";
@@ -23,8 +23,6 @@ import {
   exportLiveDocument,
   resolveExportOptions,
   type LiveExportResult,
-  LIVE_EXPORT_SCOPE,
-  summarizeAndroidWarnings,
   type LiveExportKind,
 } from "@/lib/store/exportDocument";
 import { CAPABILITY_MATRIX, type ExportFormatId } from "@/lib/pathshift/formatCapabilities";
@@ -48,6 +46,14 @@ export function ExportDialog({ children }: ExportDialogProps) {
   const storedFormat = useEditorStore((state) => state.preferredExportFormat);
   const setPreferredExportFormat = useEditorStore((state) => state.setPreferredExportFormat);
   const [format, setFormat] = useState(storedFormat);
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      // Offer a usable download without changing the saved preference.
+      setFormat(storedFormat === "avd" && !animation.blocks.length ? "vector" : storedFormat);
+      setPreview({ ready: false, pending: true, messages: [] });
+    }
+    setOpen(next);
+  };
   const [overrides, setOptions] = useState<ExportOptions>({});
   const options = React.useMemo(
     () =>
@@ -86,18 +92,24 @@ export function ExportDialog({ children }: ExportDialogProps) {
     };
   })();
   const [isExporting, setIsExporting] = useState(false);
-  const [preview, setPreview] = useState<{ ready: boolean; messages: string[] }>({
-    ready: true,
+  const [preview, setPreview] = useState<{
+    ready: boolean;
+    messages: string[];
+    warning?: boolean;
+    pending?: boolean;
+  }>({
+    ready: false,
+    pending: true,
     messages: [],
   });
   const [generated, setGenerated] = useState<LiveExportResult | null>(null);
-  const [artworkPreview, setArtworkPreview] = useState<string | null>(null);
+  const [artworkPreview, setArtworkPreview] = useState<string | null>();
   const [showDemos, setShowDemos] = useState(false);
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setGenerated(null);
-    setPreview({ ready: false, messages: ["Generating output preview…"] });
+    setPreview({ ready: false, pending: true, messages: ["Generating output preview…"] });
     exportLiveDocument(format as LiveExportKind, options)
       .then((result) => {
         if (cancelled) return;
@@ -107,9 +119,13 @@ export function ExportDialog({ children }: ExportDialogProps) {
           ...result.staticDiagnostics,
           ...result.formatDiagnostics,
         ];
+        const errors = diagnostics.filter((d) => d.severity === "error");
+        const warnings = diagnostics.filter((d) => d.severity === "warning");
+        const messages = errors.length ? errors : diagnostics;
         setPreview({
-          ready: !result.androidDiagnostics.some((d) => d.severity === "error"),
-          messages: [...new Set(diagnostics.map((d) => d.message))],
+          ready: errors.length === 0,
+          warning: warnings.length > 0,
+          messages: [...new Set(messages.map((d) => d.message))],
         });
       })
       .catch((error) => {
@@ -130,6 +146,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    setArtworkPreview(undefined);
     exportLiveDocument("static", options)
       .then((result) => {
         if (!cancelled && typeof result.content === "string")
@@ -152,8 +169,8 @@ export function ExportDialog({ children }: ExportDialogProps) {
     beta?: boolean;
     experimental?: boolean;
   }> = [
-    { key: "avd", label: "Animated Vector", hint: "Android · AVD XML" },
-    { key: "vector", label: "Vector Drawable", hint: "Android · Static XML" },
+    { key: "avd", label: "Animated Vector", hint: "Android · ZIP" },
+    { key: "vector", label: "Vector Drawable", hint: "Android · XML" },
     { key: "svg", label: "Morph SVG", hint: "Restyled endpoints", experimental: true },
     { key: "static", label: "SVG", hint: "Web · Static" },
     { key: "css", label: "Morph CSS", hint: "Endpoint geometry", experimental: true },
@@ -165,7 +182,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
       hint: "Endpoint frames",
       experimental: true,
     },
-    { key: "json", label: "Pathshift project", hint: "Reopen and keep editing" },
+    { key: "json", label: "Pathshift project", hint: "Editable JSON" },
   ];
 
   const svgOutput =
@@ -181,74 +198,10 @@ export function ExportDialog({ children }: ExportDialogProps) {
       ? "Whole document"
       : `${selectedFrameId === "__page_root__" ? "Page" : "Artboard"} · ${selectedFrame?.name || vector.name}`;
   const handleExport = async () => {
-    if (!currentLayer && LIVE_EXPORT_SCOPE[format as LiveExportKind] === "selected-layer") {
-      toast.error("No layer selected");
-      return;
-    }
-
     setIsExporting(true);
-
     try {
-      let blob: Blob | null = null;
-      let filename = "";
-      let androidWarningSummary: ReturnType<typeof summarizeAndroidWarnings> = null;
-      let staticWarningDescription: string | null = null;
-      const exported = await exportLiveDocument(format as LiveExportKind, options);
-      const blockingDiagnostics = exported.androidDiagnostics.filter(
-        (diagnostic) => diagnostic.severity === "error",
-      );
-      if ((format === "avd" || format === "vector") && blockingDiagnostics.length > 0) {
-        toast.error("Android export needs attention", {
-          description: blockingDiagnostics[0]!.message,
-        });
-        return;
-      }
-      androidWarningSummary = summarizeAndroidWarnings(exported.androidDiagnostics);
-      staticWarningDescription =
-        [...exported.staticDiagnostics, ...exported.formatDiagnostics]
-          .map((diagnostic) => diagnostic.message)
-          .join(" ") || null;
-      const payload =
-        exported.content instanceof Uint8Array
-          ? (exported.content.buffer.slice(
-              exported.content.byteOffset,
-              exported.content.byteOffset + exported.content.byteLength,
-            ) as ArrayBuffer)
-          : exported.content;
-      blob = new Blob([payload], { type: exported.mimeType });
-      filename = exported.filename;
-
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        recordExerciseExport(exported.live.state.selectedFrameId, format);
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        if (androidWarningSummary) {
-          const warningLabel = androidWarningSummary.count === 1 ? "warning" : "warnings";
-          toast.warning(
-            `Exported ${format.toUpperCase()} with ${androidWarningSummary.count} ${warningLabel}`,
-            {
-              description:
-                format === "avd"
-                  ? `${androidWarningSummary.description} Full details are in PATHSHIFT_EXPORT.txt.`
-                  : androidWarningSummary.description,
-            },
-          );
-        } else if (staticWarningDescription) {
-          toast.warning(`Exported ${format.toUpperCase()} with warning`, {
-            description: staticWarningDescription,
-          });
-        } else {
-          toast.success(`Exported ${format.toUpperCase()}`, { description: filename });
-        }
-        setOpen(false);
-      }
+      const exported = await exportLiveDocument(format, options);
+      if (downloadExport(exported)) setOpen(false);
     } catch (error) {
       toast.error("Export failed", {
         description:
@@ -285,17 +238,19 @@ export function ExportDialog({ children }: ExportDialogProps) {
   const hasOptions = ["svg", "css", "spritesheet", "static", "pdf"].includes(format);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger render={children as React.ReactElement} />
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[520px]">
-        <DialogHeader className="gap-0.5 px-5 pt-4 pb-3">
+        <DialogHeader className="gap-0.5 pl-3.5 pr-12 pt-4 pb-3 sm:pl-5">
           <DialogTitle className="text-[15px]">Export</DialogTitle>
-          <DialogDescription className="text-[12px]">{scopeLabel}</DialogDescription>
+          <DialogDescription className="truncate text-[12px]" title={scopeLabel}>
+            {scopeLabel}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 pb-3 sm:space-y-4 sm:px-5 sm:pb-4">
           <figure className="overflow-hidden rounded-xl bg-secondary/60 ring-1 ring-border">
-            <div className="flex h-40 items-center justify-center bg-white bg-[conic-gradient(#ececec_25%,transparent_0_50%,#ececec_0_75%,transparent_0)] bg-[length:16px_16px] p-4">
+            <div className="flex h-[clamp(5rem,15dvh,8rem)] sm:h-[clamp(6rem,20dvh,10rem)] items-center justify-center bg-white bg-[conic-gradient(#ececec_25%,transparent_0_50%,#ececec_0_75%,transparent_0)] bg-[length:16px_16px] p-4">
               {demo && svgOutput && format === "svg" ? (
                 <iframe
                   title="Generated morph demo preview"
@@ -324,12 +279,19 @@ export function ExportDialog({ children }: ExportDialogProps) {
                   alt={`Preview of ${selectedFrame?.name || vector.name}`}
                   className="size-full object-contain drop-shadow-sm"
                 />
+              ) : (demo && !preview.pending) || (!demo && artworkPreview === null) ? (
+                <span className="rounded-md bg-background px-3 py-1 text-xs">
+                  Preview unavailable
+                </span>
               ) : (
-                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                <Loader2
+                  aria-label="Loading preview"
+                  className="size-4 animate-spin text-neutral-700"
+                />
               )}
             </div>
             <figcaption className="flex items-center gap-2 border-t border-border px-3 py-2 text-[12px]">
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span title={generated?.filename} className="min-w-0 flex-1 truncate font-medium">
                 {generated?.filename ?? "Preparing file…"}
               </span>
               {outputSize != null && (
@@ -369,7 +331,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
               aria-expanded={demosOpen}
               onClick={() => setShowDemos(!demosOpen)}
               disabled={demo}
-              className="flex items-center gap-1 py-1 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
+              className="flex min-h-8 items-center gap-1 py-1 pointer-coarse:min-h-11 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
             >
               <ChevronRight
                 className={cn("size-3.5 transition-transform", demosOpen && "rotate-90")}
@@ -377,7 +339,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
               Experimental morph demos
             </button>
             {demosOpen && (
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {formatOptions
                   .filter((item) => item.experimental)
                   .map((item) => (
@@ -462,33 +424,44 @@ export function ExportDialog({ children }: ExportDialogProps) {
               role="status"
               className={cn(
                 "space-y-1 rounded-lg px-3 py-2 text-[12px] leading-snug",
-                preview.ready
-                  ? "bg-secondary/70 text-muted-foreground"
-                  : "bg-destructive/10 text-destructive",
+                !preview.ready && !preview.pending
+                  ? "bg-destructive/10 text-destructive"
+                  : preview.warning
+                    ? "bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                    : "bg-secondary/70 text-muted-foreground",
               )}
             >
-              {preview.messages.map((message) => (
-                <li key={message}>{message}</li>
+              {preview.messages.map((message, index) => (
+                <li key={message} className="flex gap-2">
+                  {index === 0 && (preview.warning || (!preview.ready && !preview.pending)) && (
+                    <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  )}
+                  {message}
+                </li>
               ))}
             </ul>
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-2 border-t border-border px-3.5 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {capabilitySummary && capabilitySummary.notes.length > 0 ? (
             <Popover>
               <PopoverTrigger
                 render={
                   <button
                     type="button"
-                    className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
                   />
                 }
               >
                 <Info className="size-3.5" />
                 What’s supported
               </PopoverTrigger>
-              <PopoverContent side="top" align="start" className="w-72 space-y-1.5 text-[12px]">
+              <PopoverContent
+                side="top"
+                align="start"
+                className="max-h-[60dvh] w-72 max-w-[90vw] space-y-1.5 overflow-y-auto text-[12px]"
+              >
                 <p className="font-medium">{capabilitySummary.text}</p>
                 {capabilitySummary.notes.map((note) => (
                   <p key={note} className="text-muted-foreground">
@@ -500,10 +473,10 @@ export function ExportDialog({ children }: ExportDialogProps) {
           ) : null}
           <Button
             onClick={handleExport}
-            className="ml-auto h-8 min-w-24 gap-1.5 px-4 text-[13px]"
+            className="ml-auto h-9 min-w-24 gap-1.5 px-4 text-[13px] pointer-coarse:h-11"
             disabled={isExporting || !preview.ready || (hasDimensions && !dimensionsValid)}
           >
-            {isExporting && <Loader2 className="size-3.5 animate-spin" />}
+            {isExporting ? <Loader2 className="size-3.5 animate-spin" /> : <Download aria-hidden />}
             {isExporting ? "Exporting…" : "Export"}
           </Button>
         </div>
@@ -542,7 +515,7 @@ function SizeField({
         value={value}
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value.replace(/[^\d]/g, ""))}
-        className="h-7 w-full rounded-md border border-transparent bg-secondary pr-2 pl-6 text-[12px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
+        className="h-7 pointer-coarse:h-11 w-full rounded-md border border-transparent bg-secondary pr-2 pl-6 text-[12px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
       />
     </label>
   );
@@ -564,29 +537,33 @@ function FormatOption({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
+    <label
       className={cn(
-        "flex min-w-0 flex-col items-start rounded-lg px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative flex min-w-0 cursor-pointer flex-col justify-center rounded-lg px-2.5 py-2 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-popover sm:px-3",
         selected
           ? "bg-primary/10 shadow-[inset_0_0_0_1.5px_var(--primary)]"
-          : "shadow-[inset_0_0_0_1px_var(--border)] hover:bg-muted",
+          : "shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
       )}
     >
-      <span className="flex w-full items-center gap-1.5 text-[12px] leading-tight font-medium">
-        <span className="truncate">{item.label}</span>
+      <input
+        type="radio"
+        name="export-format"
+        checked={selected}
+        onChange={onSelect}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+      <span className="flex w-full items-center gap-1 text-xs leading-tight font-medium">
+        <span>{item.label}</span>
         {item.beta && (
           <span className="rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
             Beta
           </span>
         )}
+        {selected && (
+          <Check aria-hidden className="ml-auto hidden size-4 shrink-0 text-primary sm:block" />
+        )}
       </span>
-      <span className="mt-0.5 w-full truncate text-[11px] leading-tight text-muted-foreground">
-        {item.hint}
-      </span>
-    </button>
+      <span className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{item.hint}</span>
+    </label>
   );
 }

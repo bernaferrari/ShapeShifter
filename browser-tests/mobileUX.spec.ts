@@ -1,5 +1,6 @@
 import { test, expect, devices, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { waitForOpenPanel } from "./mobilePanel";
 
 async function practice(page: Page) {
   await page.goto("/");
@@ -270,22 +271,17 @@ test("every mobile panel uses one header row for its actions, grab handle, and c
     const close = header.getByRole("button", { name: "Close panel", exact: true });
     await expect(handle).toBeInViewport();
     await expect(close).toBeInViewport();
-    // Read header and panel geometry only after the sheet has slid into place.
-    await expect
-      .poll(async () => {
-        const headerBox = (await header.boundingBox())!;
-        const panelBox = (await panel.boundingBox())!;
-        return headerBox.y - panelBox.y;
-      })
-      .toBeCloseTo(1, 4);
+    await waitForOpenPanel(panel);
+    // Measure related edges in one layout read, even on fractional animation frames.
     const geometry = await header.evaluate((element) => ({
       y: element.getBoundingClientRect().y,
+      panelY: element.closest("#mobile-editor-panel")!.getBoundingClientRect().y,
       height: element.getBoundingClientRect().height,
       leftPadding: getComputedStyle(element).paddingLeft,
       rightBorder: getComputedStyle(element).borderRightWidth,
       background: getComputedStyle(element).backgroundColor,
       leadingX: element.firstElementChild!.getBoundingClientRect().x,
-      targets: [...element.querySelectorAll('button, [role="slider"]')].map((target) => {
+      targets: [...element.querySelectorAll('button, input, [role="slider"]')].map((target) => {
         const box = target.getBoundingClientRect();
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       }),
@@ -304,7 +300,7 @@ test("every mobile panel uses one header row for its actions, grab handle, and c
     }
     const handleBox = (await handle.boundingBox())!;
     const panelBox = (await panel.boundingBox())!;
-    expect(geometry.y - panelBox.y).toBeCloseTo(1, 4);
+    expect(geometry.y - geometry.panelY).toBeCloseTo(1, 4);
     expect(
       Math.abs(handleBox.x + handleBox.width / 2 - panelBox.x - panelBox.width / 2),
     ).toBeLessThanOrEqual(0.5);
@@ -318,6 +314,9 @@ test("every mobile panel uses one header row for its actions, grab handle, and c
     }
     expect(previousRight).toBeLessThanOrEqual(320);
     if (name === "Layers") {
+      const selected = panel.getByRole("treeitem", { selected: true });
+      await expect(selected).toContainText("Moving icon");
+      await expect(selected).toBeInViewport({ ratio: 1 });
       await expect(header.getByText("Layers", { exact: true })).toHaveCount(1);
       await header.getByRole("button", { name: "Search layers", exact: true }).tap();
       await expect(panel.getByRole("textbox", { name: "Find a layer", exact: true })).toBeVisible();

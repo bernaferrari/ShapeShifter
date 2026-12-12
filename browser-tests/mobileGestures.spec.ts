@@ -1,5 +1,6 @@
 import { test, expect, devices, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { waitForOpenPanel } from "./mobilePanel";
 
 async function project(page: Page) {
   await page.getByRole("button", { name: "Export", exact: true }).click();
@@ -108,12 +109,15 @@ test("opening and resizing mobile sheets preserves artwork scale and uses a vert
   const handle = page.getByRole("slider", { name: "Panel height", exact: true });
   await expect(handle).toHaveAttribute("aria-orientation", "vertical");
   await expect(page.locator('input[type="range"][aria-label="Panel height"]')).toHaveCount(0);
+  await waitForOpenPanel(page.getByRole("region", { name: "Motion", exact: true }));
   const start = (await handle.boundingBox())!;
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(start.x + start.width / 2, start.y - 80, { steps: 12 });
+  await page.mouse.move(x, y - 80, { steps: 12 });
   await page.mouse.up();
-  await expect.poll(async () => (await handle.boundingBox())!.y).toBeLessThan(start.y - 60);
+  await expect.poll(async () => (await handle.boundingBox())!.y).toBeCloseTo(start.y - 80, 0);
   await expect
     .poll(async () => (await art(page).boundingBox())!.width)
     .toBeCloseTo(before.width, 0);
@@ -456,18 +460,18 @@ test("native phone touches pinch, release outside, edit with one finger, and dra
     expect(await zoom()).toBeCloseTo(pinched, 5);
     await page.getByRole("button", { name: "Motion", exact: true }).tap();
     const handle = page.getByRole("slider", { name: "Panel height", exact: true });
-    await expect(handle).toBeVisible();
-    // Wait for the opening motion to settle before taking the drag baseline.
-    await expect
-      .poll(async () => Math.round((await handle.boundingBox())!.y))
-      .toBeLessThan(bounds.y + bounds.height * 0.6);
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
+    await waitForOpenPanel(page.getByRole("region", { name: "Motion", exact: true }));
     const grab = (await handle.boundingBox())!;
     const x = grab.x + grab.width / 2;
     const startY = grab.y + grab.height / 2;
     await touch("touchStart", [{ id: 4, x, y: startY }]);
     await touch("touchMove", [{ id: 4, x, y: startY - 80 }]);
     await touch("touchEnd", []);
+    await expect.poll(async () => (await handle.boundingBox())!.y).toBeCloseTo(grab.y - 80, 0);
+    await touch("touchStart", [{ id: 5, x, y: startY - 80 }]);
+    await touch("touchMove", [{ id: 5, x, y: startY - 40 }]);
+    await expect.poll(async () => (await handle.boundingBox())!.y).toBeCloseTo(grab.y - 40, 0);
+    await touch("touchCancel", []);
     await expect.poll(async () => (await handle.boundingBox())!.y).toBeCloseTo(grab.y - 80, 0);
     expect(await zoom()).toBeCloseTo(pinched, 5);
     expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
@@ -495,6 +499,7 @@ test("the sheet stays resizable in a short viewport and supports keyboard resizi
   await expect(handle).toHaveAttribute("aria-valuenow", String(maximum));
   await handle.press("ArrowDown");
   await expect(handle).toHaveAttribute("aria-valuenow", String(maximum - 32));
+  await handle.hover({ trial: true });
   const grab = (await handle.boundingBox())!;
   const x = grab.x + grab.width / 2;
   const y = grab.y + grab.height / 2;

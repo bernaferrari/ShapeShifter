@@ -40,7 +40,6 @@ export function MobilePanelTabs({
   return (
     <nav
       aria-label="Panels"
-      // Same bar as Glyphrise: neutral tiles, accent kept for selection and playhead.
       className="grid shrink-0 grid-cols-3 gap-1 border-t border-border bg-background p-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] select-none"
     >
       {TABS.map((tab) => {
@@ -50,11 +49,13 @@ export function MobilePanelTabs({
             key={tab.id}
             type="button"
             aria-pressed={active}
+            aria-expanded={active}
+            aria-controls={active ? "mobile-editor-panel" : undefined}
             onClick={() => onSheetChange(active ? null : tab.id)}
             className={cn(
-              "relative flex h-14 touch-manipulation flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96]",
+              "relative flex h-14 touch-manipulation flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium transition-[background-color,color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96]",
               active
-                ? "bg-muted text-foreground"
+                ? "bg-primary/10 text-foreground [&>svg]:text-primary"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
@@ -63,7 +64,7 @@ export function MobilePanelTabs({
             {tab.id === "design" && hasSelection && !active && (
               <span
                 aria-hidden
-                className="absolute top-2.5 left-[calc(50%+9px)] size-1.5 rounded-full bg-primary"
+                className="pointer-events-none absolute top-2 left-[calc(50%+10px)] size-1.5 rounded-full bg-primary"
               />
             )}
           </button>
@@ -75,6 +76,7 @@ export function MobilePanelTabs({
 
 function SheetHandle({
   height,
+  shownHeight,
   min,
   max,
   onResize,
@@ -82,6 +84,7 @@ function SheetHandle({
   onClose,
 }: {
   height: MotionValue<number>;
+  shownHeight: MotionValue<number>;
   min: number;
   max: number;
   onResize: (height: number) => void;
@@ -90,13 +93,20 @@ function SheetHandle({
 }) {
   const [value, setValue] = React.useState(Math.round(height.get()));
   useMotionValueEvent(height, "change", (next) => setValue(Math.round(next)));
-  const drag = React.useRef<{ id: number; y: number; height: number } | null>(null);
+  const drag = React.useRef<{ id: number; y: number; height: number; restore: number } | null>(
+    null,
+  );
   const finish = (event: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
     const start = drag.current;
     if (!start || start.id !== event.pointerId) return;
     drag.current = null;
-    if (cancelled) onResize(start.height);
-    onCommit(height.get());
+    if (cancelled || event.clientY === start.y) onResize(start.restore);
+    else {
+      // The final pointer position may arrive without an intervening move.
+      const next = clamp(start.height + start.y - event.clientY, min, max);
+      onResize(next);
+      onCommit(next);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
   };
@@ -110,13 +120,21 @@ function SheetHandle({
       aria-valuemax={Math.round(max)}
       aria-valuenow={value}
       aria-valuetext={`${value} pixels. Drag up or down to resize.`}
-      className="flex size-11 shrink-0 touch-none cursor-ns-resize select-none items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-primary"
+      className="group flex h-11 w-full shrink-0 touch-none cursor-ns-resize select-none items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-ring"
       onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return;
+        if (drag.current || !event.isPrimary || event.button !== 0) return;
         event.preventDefault();
-        drag.current = { id: event.pointerId, y: event.clientY, height: height.get() };
+        // Catch a moving sheet where the finger landed instead of jumping to
+        // the end of its opening animation. A tap or cancellation restores it.
+        const visible = clamp(shownHeight.get(), min, max);
+        drag.current = {
+          id: event.pointerId,
+          y: event.clientY,
+          height: visible,
+          restore: height.get(),
+        };
         event.currentTarget.setPointerCapture(event.pointerId);
-        onResize(height.get());
+        onResize(visible);
       }}
       onPointerMove={(event) => {
         const start = drag.current;
@@ -148,7 +166,10 @@ function SheetHandle({
         onCommit(resolved);
       }}
     >
-      <span aria-hidden className="h-1 w-9 rounded-full bg-muted-foreground/40" />
+      <span
+        aria-hidden
+        className="pointer-events-none h-1 w-10 rounded-full bg-muted-foreground/60 transition-colors group-hover:bg-muted-foreground group-active:bg-primary"
+      />
     </div>
   );
 }
@@ -169,7 +190,10 @@ export function MobileWorkspace({
   const [bodyHeight, setBodyHeight] = React.useState(0);
   const [fraction, setFraction] = React.useState(0.52);
   const [shortFraction, setShortFraction] = React.useState(1);
-  const [visibleSheet, setVisibleSheet] = React.useState(sheet);
+  // Keep the previous content only while closing. An interrupted exit can
+  // finish after a device rotation, but must never hide a newly opened tab.
+  const [exitingSheet, setExitingSheet] = React.useState(sheet);
+  const visibleSheet = sheet ?? exitingSheet;
   const height = useMotionValue(0);
   const progress = useMotionValue(sheet ? 1 : 0);
   const animation = React.useRef<ReturnType<typeof animate> | null>(null);
@@ -202,15 +226,19 @@ export function MobileWorkspace({
   }, [bodyHeight, constrained, fraction, shortFraction, height, min, max]);
   React.useLayoutEffect(() => {
     animation.current?.stop();
-    if (sheet) setVisibleSheet(sheet);
+    if (sheet) setExitingSheet(sheet);
+    let cancelled = false;
     animation.current = animate(progress, sheet ? 1 : 0, {
       duration: reducedMotion ? 0 : 0.22,
       ease: [0.22, 1, 0.36, 1],
       onComplete: () => {
-        if (!sheet) setVisibleSheet(null);
+        if (!cancelled && !sheet) setExitingSheet(null);
       },
     });
-    return () => animation.current?.stop();
+    return () => {
+      cancelled = true;
+      animation.current?.stop();
+    };
   }, [sheet, progress, reducedMotion]);
   const close = () => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -235,6 +263,7 @@ export function MobileWorkspace({
         </motion.div>
         {visibleSheet && (
           <motion.section
+            id="mobile-editor-panel"
             aria-label={TABS.find((tab) => tab.id === visibleSheet)?.label}
             inert={!sheet}
             style={{ height, y: sheetY }}
@@ -245,6 +274,7 @@ export function MobileWorkspace({
               handle={
                 <SheetHandle
                   height={height}
+                  shownHeight={shownHeight}
                   min={min}
                   max={max}
                   onResize={resize}

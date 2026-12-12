@@ -234,3 +234,34 @@ test("native clipboard paste imports SVG before the internal layer clipboard", a
     "External triangle",
   );
 });
+
+test("quick actions and export formats work with the keyboard", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Wide toolbar");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  await page.getByRole("button", { name: "Quick actions", exact: true }).click();
+  await expect(page.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const animated = dialog.getByRole("radio", { name: "Animated Vector" });
+  await animated.focus();
+  await animated.press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Vector Drawable" })).toBeChecked();
+  await expect(dialog.getByText(/_vector\.xml$/)).toBeVisible();
+  await expect(dialog.getByText(/API 21/)).toHaveCount(0);
+});
+
+test("static artwork opens a usable export and explains how to add motion", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Make an icon move", exact: true }).click();
+  await page.getByRole("button", { name: "Close animation exercise" }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "Vector Drawable" })).toBeChecked();
+  const download = dialog.getByRole("button", { name: "Export", exact: true });
+  await expect(download).toBeEnabled();
+  await dialog.getByRole("radio", { name: "Animated Vector" }).click();
+  await expect(dialog.getByText(/Add motion to this artboard/)).toBeVisible();
+  await expect(download).toBeDisabled();
+});

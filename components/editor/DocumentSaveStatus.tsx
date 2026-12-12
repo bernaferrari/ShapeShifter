@@ -50,7 +50,7 @@ export function DocumentSaveStatus({ autosave }: { autosave: DocumentAutosave })
             aria-disabled={status !== "error"}
             onClick={status === "error" ? retry : undefined}
             className={cn(
-              "flex h-6 shrink-0 items-center gap-1 rounded-md px-1 text-[11px] text-muted-foreground/70 aria-disabled:cursor-default",
+              "flex h-8 shrink-0 items-center gap-1 rounded-md px-1 text-[11px] text-muted-foreground aria-disabled:cursor-default",
               (status === "error" || status === "conflict") &&
                 "text-destructive hover:bg-destructive/10 max-sm:size-11 max-sm:justify-center max-sm:p-0",
             )}
@@ -61,7 +61,9 @@ export function DocumentSaveStatus({ autosave }: { autosave: DocumentAutosave })
           aria-hidden="true"
           className={cn("size-3.5", status === "saving" && "motion-safe:animate-spin")}
         />
-        {status !== "saved" && status !== "saving" && (
+        {status === "saved" || status === "saving" || status === "restoring" ? (
+          <span className="hidden w-20 whitespace-nowrap text-left xl:inline">{state.label}</span>
+        ) : (
           <span className="hidden whitespace-nowrap text-left md:inline">{state.label}</span>
         )}
       </TooltipTrigger>

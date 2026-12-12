@@ -97,8 +97,8 @@ export function computeFitViewport(
 
   // Content-aware padding: fit the content's REAL aspect (not a forced square) so wide
   // arrangements (e.g. several frames side by side) aren't squished into a tiny sliver.
-  // ~12% padding keeps a single artboard filling most of the view (Figma-like).
-  const pad = Math.max(minPadding, Math.max(contentW, contentH) * 0.12);
+  // Leave room for frame handles and the floating palette below a fitted artboard.
+  const pad = Math.max(minPadding, Math.max(contentW, contentH) * 0.16);
   const w = Math.max(28, contentW + pad * 2);
   const h = Math.max(28, contentH + pad * 2);
   const centerX = minX + contentW / 2;

@@ -8,35 +8,13 @@ import {
   LIVE_EXPORT_SCOPE,
   summarizeAndroidWarnings,
   type LiveExportKind,
+  type LiveExportResult,
 } from "@/lib/store/exportDocument";
 
-export type EditorExportType =
-  | "svg"
-  | "animated"
-  | "static"
-  | "css"
-  | "lottie"
-  | "vector"
-  | "avd"
-  | "spritesheet"
-  | "json"
-  | "pdf";
-
-const EXPORT_TYPES = new Set<string>([
-  "svg",
-  "animated",
-  "static",
-  "css",
-  "lottie",
-  "vector",
-  "avd",
-  "spritesheet",
-  "json",
-  "pdf",
-]);
+export type EditorExportType = LiveExportKind;
 
 function isEditorExportType(value: string): value is EditorExportType {
-  return EXPORT_TYPES.has(value);
+  return Object.hasOwn(LIVE_EXPORT_SCOPE, value);
 }
 
 function downloadContent(content: BlobPart, type: string, fileName: string) {
@@ -50,65 +28,47 @@ function downloadContent(content: BlobPart, type: string, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Dialog and quick actions share validation, download and feedback. */
+export function downloadExport(exported: LiveExportResult): boolean {
+  const { kind, filename, content, mimeType, androidDiagnostics } = exported;
+  const blocking = androidDiagnostics.find((item) => item.severity === "error");
+  if (blocking) {
+    toast.error("Android export needs attention", { description: blocking.message });
+    return false;
+  }
+  downloadContent(
+    typeof content === "string" ? content : new Uint8Array(content),
+    mimeType,
+    filename,
+  );
+  recordExerciseExport(exported.live.state.selectedFrameId, kind);
+  const android = summarizeAndroidWarnings(androidDiagnostics);
+  const other = [...exported.staticDiagnostics, ...exported.formatDiagnostics];
+  if (android || other.length) {
+    const count = android?.count ?? other.length;
+    const summary = android?.description ?? other.map((item) => item.message).join(" ");
+    toast.warning(`Exported with ${count} ${count === 1 ? "warning" : "warnings"}`, {
+      description:
+        kind === "avd" ? `${summary} Full details are in PATHSHIFT_EXPORT.txt.` : summary,
+    });
+  } else {
+    toast.success("Exported", { description: filename, duration: 2000 });
+  }
+  return true;
+}
+
 export function useProjectExport() {
   return useCallback(async (type: string) => {
     if (!isEditorExportType(type)) {
       toast.error(`Unsupported export format: ${type}`);
       return;
     }
-    const exportType = type as LiveExportKind;
-
     try {
-      const exported = await exportLiveDocument(exportType);
-      if (
-        exported.scope === "selected-layer" &&
-        LIVE_EXPORT_SCOPE[exportType] === "selected-layer" &&
-        exported.live.layers.length === 0
-      ) {
-        toast.error("Select a layer to export");
-        return;
-      }
-      const blocking = exported.androidDiagnostics.filter(
-        (diagnostic) => diagnostic.severity === "error",
-      );
-      if ((exportType === "avd" || exportType === "vector") && blocking.length > 0) {
-        toast.error("Android export needs attention", { description: blocking[0]!.message });
-        return;
-      }
-      const payload =
-        exported.content instanceof Uint8Array
-          ? (exported.content.buffer.slice(
-              exported.content.byteOffset,
-              exported.content.byteOffset + exported.content.byteLength,
-            ) as ArrayBuffer)
-          : exported.content;
-      downloadContent(payload, exported.mimeType, exported.filename);
-      recordExerciseExport(exported.live.state.selectedFrameId, exportType);
-      const warnings = summarizeAndroidWarnings(exported.androidDiagnostics);
-      if (warnings) {
-        const warningLabel = warnings.count === 1 ? "warning" : "warnings";
-        toast.warning(
-          `Exported ${exportType.toUpperCase()} with ${warnings.count} ${warningLabel}`,
-          {
-            description:
-              exportType === "avd"
-                ? `${warnings.description} Full details are in PATHSHIFT_EXPORT.txt.`
-                : warnings.description,
-          },
-        );
-        return;
-      }
-      if (exported.staticDiagnostics.length || exported.formatDiagnostics.length) {
-        toast.warning(`${exportType.toUpperCase()} exported with warning`, {
-          description: [...exported.staticDiagnostics, ...exported.formatDiagnostics]
-            .map((diagnostic) => diagnostic.message)
-            .join(" "),
-        });
-        return;
-      }
-      toast.success(`Exported ${exportType.toUpperCase()}`, { description: exported.filename });
+      downloadExport(await exportLiveDocument(type));
     } catch (error) {
-      toast.error("Export failed", { description: String(error) });
+      toast.error("Export failed", {
+        description: error instanceof Error ? error.message : String(error),
+      });
     }
   }, []);
 }

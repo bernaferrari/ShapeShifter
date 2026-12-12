@@ -34,6 +34,9 @@ import { EditorContextMenu } from "./EditorContextMenu";
 import { resolveOwnerDocument } from "@/lib/store/cloneSubtree";
 import { layerReparentIssue } from "@/lib/store/commands/reparentLayer";
 
+const layerActionClass =
+  "grid size-6 in-[.mobile-workspace]:size-11 in-[.mobile-workspace]:text-muted-foreground in-[.mobile-workspace]:[&>svg]:size-4 place-items-center rounded text-muted-foreground/55 hover:bg-muted hover:text-foreground focus-visible:opacity-100";
+
 function LayerIcon({ type }: { type: Layer["type"] }) {
   if (type === "group") return <Folder className="size-3.5" />;
   if (type === "clipPath") return <Crop className="size-3.5" />;
@@ -61,7 +64,7 @@ interface LayerDropTarget {
   position: DropPosition;
 }
 
-import { PanelHeader } from "./PanelHeader";
+import { PanelHeader, useMobilePanelHeader } from "./PanelHeader";
 import { TextSizedInput } from "./TextSizedInput";
 
 export function LayersPanel({
@@ -107,6 +110,8 @@ export function LayersPanel({
   const renameCancelledRef = React.useRef(false);
   const typeaheadRef = React.useRef({ text: "", at: 0 });
   const treeRef = React.useRef<HTMLDivElement>(null);
+  const mobile = useMobilePanelHeader();
+  const revealedRow = React.useRef<string | undefined>(undefined);
   const expandTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const expandTargetRef = React.useRef<string | null>(null);
 
@@ -176,6 +181,33 @@ export function LayersPanel({
       return next;
     });
   }, [owners, selectedLayerRefs, selectionKind]);
+
+  // Opening a short sheet should reveal the current selection, even if its
+  // ancestors only expand after mount. Scroll the list, never the moving sheet.
+  React.useLayoutEffect(() => {
+    const tree = treeRef.current;
+    if (!mobile || !tree) return;
+    if (searchOpen || selectionKind === "none") {
+      revealedRow.current = undefined;
+      return;
+    }
+    const row = tree.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]');
+    if (!row || revealedRow.current === row.dataset.treeKey) return;
+    revealedRow.current = row.dataset.treeKey;
+    const bounds = tree.getBoundingClientRect();
+    const selected = row.getBoundingClientRect();
+    if (selected.top < bounds.top || selected.bottom > bounds.bottom) {
+      tree.scrollTop += selected.top - bounds.top - (bounds.height - selected.height) / 2;
+    }
+  }, [
+    mobile,
+    searchOpen,
+    selectionKind,
+    selectedLayerRefs,
+    selectedFrameIds,
+    collapsedOwners,
+    collapsedGroups,
+  ]);
 
   const toggleSetValue = (
     setter: React.Dispatch<React.SetStateAction<Set<string>>>,
@@ -471,7 +503,10 @@ export function LayersPanel({
                       type="button"
                       data-tree-menu=""
                       tabIndex={selected ? 0 : -1}
-                      className="grid size-6 in-[.mobile-workspace]:h-11 in-[.mobile-workspace]:w-9 place-items-center rounded text-muted-foreground/55 opacity-0 pointer-coarse:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+                      className={cn(
+                        layerActionClass,
+                        "opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
+                      )}
                       aria-label={`Move ${layer.name || "layer"} to another frame`}
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => event.stopPropagation()}
@@ -499,7 +534,7 @@ export function LayersPanel({
                 type="button"
                 tabIndex={selected ? 0 : -1}
                 className={cn(
-                  "grid size-6 in-[.mobile-workspace]:h-11 in-[.mobile-workspace]:w-9 place-items-center rounded text-muted-foreground/55 hover:bg-muted hover:text-foreground focus-visible:opacity-100",
+                  layerActionClass,
                   layer.locked
                     ? "opacity-100"
                     : "opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
@@ -513,7 +548,7 @@ export function LayersPanel({
                 type="button"
                 tabIndex={selected ? 0 : -1}
                 className={cn(
-                  "grid size-6 in-[.mobile-workspace]:h-11 in-[.mobile-workspace]:w-9 place-items-center rounded text-muted-foreground/55 hover:bg-muted hover:text-foreground focus-visible:opacity-100",
+                  layerActionClass,
                   layer.visible === false
                     ? "opacity-100"
                     : "opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100",
@@ -722,7 +757,7 @@ export function LayersPanel({
       <EditorContextMenu
         render={
           <div
-            className="min-h-0 flex-1 overflow-y-auto py-1"
+            className="min-h-0 flex-1 overflow-y-auto py-1 in-[.mobile-workspace]:overscroll-contain"
             role="tree"
             aria-label="Layers"
             ref={treeRef}

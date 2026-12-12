@@ -14,7 +14,7 @@ import {
 import { EditorContextMenuItems } from "./EditorContextMenu";
 
 const buttonClass =
-  "flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "flex h-11 min-w-11 touch-manipulation items-center justify-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.96] aria-expanded:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 const pointTools: { mode: ToolMode; label: string }[] = [
   { mode: "direct", label: "Move points" },
   { mode: "pen", label: "Pen" },
@@ -53,9 +53,7 @@ export function MobileCanvasTools() {
   const frame = useEditorStore((state) =>
     state.frames.find((item) => item.id === state.selectedFrameId),
   );
-  const canEditPoints = useEditorStore((state) =>
-    Boolean(selectedPathLayer(state) && !selectedPathLayer(state)!.locked),
-  );
+  const canEditPoints = useEditorStore((state) => selectedPathLayer(state)?.locked === false);
   const name =
     kind === "layer"
       ? selectedIds.length > 1
@@ -83,7 +81,7 @@ export function MobileCanvasTools() {
           aria-label="Active drawing tool"
           className="flex items-center gap-1 px-2"
         >
-          <span role="status" className="min-w-0 flex-1 text-[12px] text-muted-foreground">
+          <span role="status" className="min-w-0 flex-1 truncate text-[13px] font-medium">
             {descriptions[mode]}
           </span>
           {mode !== "rectangle" && mode !== "ellipse" && canEditPoints && (
@@ -103,7 +101,7 @@ export function MobileCanvasTools() {
           <button
             type="button"
             aria-label="Done drawing"
-            className={cn(buttonClass, "bg-primary text-primary-foreground")}
+            className={cn(buttonClass, "bg-primary px-3 text-primary-foreground")}
             onClick={() => choose("select")}
           >
             Done
@@ -119,7 +117,7 @@ export function MobileCanvasTools() {
             type="button"
             aria-label="Select objects"
             aria-pressed={mode === "select"}
-            className={cn(buttonClass, mode === "select" && "bg-muted text-foreground")}
+            className={cn(buttonClass, mode === "select" && "bg-primary/15 text-primary")}
             onClick={() => choose("select")}
           >
             <MousePointer2 className="size-5" aria-hidden="true" />
@@ -128,7 +126,7 @@ export function MobileCanvasTools() {
             type="button"
             aria-label="Move canvas"
             aria-pressed={mode === "hand"}
-            className={cn(buttonClass, mode === "hand" && "bg-muted text-foreground")}
+            className={cn(buttonClass, mode === "hand" && "bg-primary/15 text-primary")}
             onClick={() => choose("hand")}
           >
             <Hand className="size-5" aria-hidden="true" />

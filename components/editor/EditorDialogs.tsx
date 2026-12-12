@@ -138,7 +138,7 @@ export function EditorHelpDialog({
         <DialogHeader className="border-b border-border px-6 py-4">
           <DialogTitle>Editor help</DialogTitle>
         </DialogHeader>
-        <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+        <div className="flex flex-col items-start justify-between gap-3 border-b border-border px-6 py-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-medium">Make an icon move</p>
             <p className="text-xs text-muted-foreground">
@@ -166,7 +166,7 @@ export function EditorHelpDialog({
               </h3>
               <dl className="space-y-1.5">
                 {section.rows.map(([description, keys]) => (
-                  <div key={description} className="flex items-center justify-between gap-4">
+                  <div key={description} className="flex items-center justify-between gap-2">
                     <dt className="text-[13px] text-muted-foreground">{description}</dt>
                     <dd>
                       <KeyCombo keys={keys} />
@@ -502,7 +502,7 @@ export function EditorCommandPalette({
           ))
         )}
       </CommandList>
-      <div className="flex h-9 items-center gap-4 border-t border-border px-4 text-[11px] text-muted-foreground">
+      <div className="hidden h-9 shrink-0 items-center gap-4 sm:flex border-t border-border px-4 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <KeyCombo keys="↑" /> <KeyCombo keys="↓" /> Navigate
         </span>

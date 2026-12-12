@@ -740,7 +740,7 @@ function InspectorHeader({
       <div className="grid size-8 shrink-0 place-items-center rounded-md bg-secondary text-muted-foreground in-[.mobile-workspace]:hidden">
         {icon}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         {onRename ? (
           <input
             aria-label="Name"
@@ -755,12 +755,22 @@ function InspectorHeader({
               }
               event.stopPropagation();
             }}
-            className="-ml-1 h-5 w-full truncate rounded px-1 text-[12px] font-semibold leading-tight outline-none hover:bg-muted focus:bg-background focus:ring-1 focus:ring-primary"
+            className={cn(
+              "-ml-1 w-full truncate rounded px-1 text-[12px] font-semibold leading-tight outline-none hover:bg-muted focus:bg-background focus:ring-1 focus:ring-primary",
+              mobileHeader ? "h-11 pb-5" : "h-5",
+            )}
           />
         ) : (
           <div className="truncate text-[12px] font-semibold leading-5">{title}</div>
         )}
-        <div className="flex min-h-5 items-center text-[11px] text-muted-foreground">
+        <div
+          className={cn(
+            "flex min-h-5 items-center text-[11px] text-muted-foreground",
+            mobileHeader &&
+              onRename &&
+              "pointer-events-none absolute inset-x-0 bottom-0 block truncate leading-5",
+          )}
+        >
           {mobileHeader ? (mobileSubtitle ?? subtitle) : subtitle}
         </div>
       </div>

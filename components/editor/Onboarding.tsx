@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Check, GraduationCap, Upload, X } from "lucide-react";
 import { propertyLabel } from "@/lib/pathshift/propertyLabels";
 import { Button } from "@/components/ui/button";
 import { useEditorStore } from "@/lib/store/editorStore";
@@ -78,7 +79,7 @@ export function Onboarding({
     const available =
       ownerId === exercise.ownerId && layers.some((layer) => String(layer.id) === exercise.layerId);
     const prompts = [
-      "Enable Position motion in Design, or use the button below.",
+      "Enable position animation for the arrow.",
       "Move the playhead to 500 ms.",
       "In Design, change X to 8. This adds a keyframe.",
       "Play your animation to see the icon move.",
@@ -88,29 +89,29 @@ export function Onboarding({
     return (
       <section
         aria-label="Make this icon move"
-        className="shrink-0 border-b border-border bg-sidebar px-3 py-2"
+        className="flex shrink-0 items-center gap-2 border-b border-border bg-primary/5 px-2 py-1.5 sm:gap-4 sm:px-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <strong className="text-[12px]">Make this icon move</strong>
-          <button
-            type="button"
-            aria-label="Close animation exercise"
-            onClick={exercise.close}
-            className="min-h-8 px-2 text-[12px] text-muted-foreground"
+        <strong className="hidden text-xs lg:block">Make this icon move</strong>
+        {available && (
+          <span
+            aria-hidden
+            className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary tabular-nums"
           >
-            Close
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <p
-            role="status"
-            className="min-w-0 flex-1 text-[12px] leading-relaxed text-muted-foreground"
-          >
-            {available
-              ? `${Math.min(step + 1, 5)} / 5 · ${prompts[step]}`
-              : "The practice icon is on its own artboard. Select it to continue, or close the exercise."}
+            {step === 5 ? <Check className="size-4" /> : `${step + 1} / 5`}
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <p role="status" className="min-w-0 flex-1 text-xs leading-snug">
+            {available ? (
+              <>
+                {step < 5 && <span className="sr-only">Step {step + 1} of 5. </span>}
+                {prompts[step]}
+              </>
+            ) : (
+              "The practice icon is on its own artboard. Select it to continue, or close the exercise."
+            )}
           </p>
-          <div className="shrink-0">
+          <div className="shrink-0 pointer-coarse:[&_button]:min-h-11">
             {step === 0 && available && (
               <Button
                 size="sm"
@@ -152,6 +153,15 @@ export function Onboarding({
             )}
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Close animation exercise"
+          onClick={exercise.close}
+          className="text-muted-foreground pointer-coarse:size-11"
+        >
+          <X />
+        </Button>
       </section>
     );
   }
@@ -166,13 +176,14 @@ export function Onboarding({
     <Button
       size="sm"
       variant="secondary"
-      className="h-8 px-3 text-[12px]"
+      className="h-8 px-2 sm:px-3 pointer-coarse:h-11"
       onClick={() => {
         dismiss();
         exercise.start();
         onShowDesign?.();
       }}
     >
+      <GraduationCap aria-hidden className="hidden sm:block" />
       Make an icon move
     </Button>
   );
@@ -180,24 +191,26 @@ export function Onboarding({
     <Button
       size="sm"
       variant="ghost"
-      className="h-8 px-3 text-[12px]"
+      className="size-8 text-muted-foreground pointer-coarse:size-11"
       onClick={dismiss}
       aria-label="Dismiss onboarding"
     >
-      Dismiss
+      <X />
     </Button>
   );
 
   return (
     <section
       aria-label="Getting started"
-      className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 py-1"
+      className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-1.5 py-1 sm:px-3 sm:py-1.5"
     >
-      <p className="hidden text-xs text-muted-foreground sm:block">
-        Import your artwork or learn with a practice icon.
+      <p className="hidden text-xs text-muted-foreground md:block">
+        <strong className="mr-2 font-semibold text-foreground">Getting started</strong>
+        Import an SVG or try a guided animation.
       </p>
-      <div className="ml-auto flex items-center gap-1">
-        <Button size="sm" onClick={onImport}>
+      <div className="mx-auto flex items-center gap-1 sm:mr-0 sm:gap-2">
+        <Button size="sm" className="h-8 px-2 sm:px-3 pointer-coarse:h-11" onClick={onImport}>
+          <Upload aria-hidden className="hidden sm:block" />
           Import SVG
         </Button>
         {primary}
@@ -246,7 +259,7 @@ function ImportedArtworkGuide({ dismiss }: { dismiss: () => void }) {
   return (
     <section
       aria-label="Animate your SVG"
-      className="flex shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 py-1.5"
+      className="flex shrink-0 items-center gap-2 border-b border-border bg-primary/5 px-2 py-1.5 sm:px-3 pointer-coarse:[&_button]:min-h-11"
     >
       <p role="status" className="min-w-0 flex-1 text-xs leading-snug">
         {prompt}
@@ -267,8 +280,14 @@ function ImportedArtworkGuide({ dismiss }: { dismiss: () => void }) {
           Preview motion
         </Button>
       )}
-      <Button size="sm" variant="ghost" onClick={dismiss} aria-label="Dismiss SVG guide">
-        Hide tips
+      <Button
+        size="icon"
+        className="text-muted-foreground pointer-coarse:size-11"
+        variant="ghost"
+        onClick={dismiss}
+        aria-label="Dismiss SVG guide"
+      >
+        <X />
       </Button>
     </section>
   );

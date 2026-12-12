@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, Pause, Play, Redo2, Undo2 } from "lucide-react";
+import { ChevronDown, Pause, Play, Redo2, Search, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAppleKeyboard } from "@/components/ui/kbd";
 import { useTheme } from "@/components/theme-provider";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { useTimelineViewSettings } from "./timeline/timelineViewSettings";
@@ -93,11 +94,12 @@ export function Toolbar({
 }: ToolbarProps) {
   const vector = useEditorStore((state) => state.vector);
   const shapeKeyframeTimes = useShapeKeyframeTimes();
+  const apple = useAppleKeyboard();
 
   return (
     <header
       aria-label="Editor toolbar"
-      className="relative grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-b bg-background px-2 text-foreground"
+      className="relative grid h-11 shrink-0 max-sm:gap-0 max-sm:px-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-b bg-background px-2 text-foreground"
     >
       <div className="flex min-w-0 items-center gap-1">
         <MainMenu
@@ -132,8 +134,25 @@ export function Toolbar({
         </div>
       </div>
 
-      {/* Center: only appears for the dedicated From/To morph editor. */}
       <div className="hidden items-center justify-center gap-2 md:flex">
+        {!isActionMode && (
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            aria-label="Quick actions"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="hidden h-8 w-52 items-center gap-2 rounded-lg border border-border bg-secondary/60 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:flex"
+          >
+            <Search aria-hidden className="size-3.5" />
+            Quick actions
+            <kbd
+              aria-hidden
+              className="ml-auto rounded border bg-background px-1.5 py-0.5 font-sans text-[10px]"
+            >
+              {apple ? "⌘ K" : "Ctrl K"}
+            </kbd>
+          </button>
+        )}
         {isActionMode && (
           <>
             <span className="hidden text-[12px] text-muted-foreground lg:inline">
@@ -170,12 +189,22 @@ export function Toolbar({
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1.5">
+      <div className="flex items-center justify-end gap-1.5 max-sm:gap-0.5">
         <div className="flex items-center">
-          <HistoryButton label="Undo" shortcut="⌘Z" onClick={undo} disabled={!canUndo}>
+          <HistoryButton
+            label="Undo"
+            shortcut={apple ? "⌘Z" : "Ctrl Z"}
+            onClick={undo}
+            disabled={!canUndo}
+          >
             <Undo2 className="size-[18px] md:size-4" />
           </HistoryButton>
-          <HistoryButton label="Redo" shortcut="⇧⌘Z" onClick={redo} disabled={!canRedo}>
+          <HistoryButton
+            label="Redo"
+            shortcut={apple ? "⇧⌘Z" : "Ctrl Shift Z"}
+            onClick={redo}
+            disabled={!canRedo}
+          >
             <Redo2 className="size-[18px] md:size-4" />
           </HistoryButton>
         </div>
@@ -185,7 +214,7 @@ export function Toolbar({
               render={
                 <Button
                   size="sm"
-                  className="h-8 gap-1.5 px-2.5 text-xs pointer-coarse:min-h-11"
+                  className="h-8 min-w-11 gap-1.5 px-2.5 text-xs sm:min-w-[76px] pointer-coarse:min-h-11"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? "Pause" : "Play"}
                 />
@@ -194,7 +223,7 @@ export function Toolbar({
               {isPlaying ? (
                 <Pause className="size-4 fill-current" strokeWidth={0} />
               ) : (
-                <Play className="size-4 fill-current" strokeWidth={0} />
+                <Play className="size-4 translate-x-px fill-current" strokeWidth={0} />
               )}
               <span className="hidden sm:inline">{isPlaying ? "Pause" : "Play"}</span>
             </TooltipTrigger>
@@ -204,7 +233,11 @@ export function Toolbar({
           </Tooltip>
         )}
         <ExportDialog>
-          <Button variant="secondary" size="sm" className="h-8 px-3.5 text-[12px] font-medium">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-8 px-2 sm:px-3.5 text-[12px] font-medium pointer-coarse:h-11"
+          >
             Export
           </Button>
         </ExportDialog>
@@ -255,7 +288,7 @@ function HistoryButton({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-9 text-muted-foreground hover:text-foreground md:size-8"
+            className="size-9 text-muted-foreground hover:text-foreground md:size-8 pointer-coarse:size-11"
             onClick={onClick}
             disabled={disabled}
             aria-label={label}
@@ -352,6 +385,7 @@ function MainMenu({
   | "canUndo"
   | "canRedo"
 >) {
+  const apple = useAppleKeyboard();
   const { theme, setTheme } = useTheme();
   const activeFrameId = useEditorStore(
     (state) => state.frames.find((frame) => frame.id === state.selectedFrameId)?.id,
@@ -401,7 +435,7 @@ function MainMenu({
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuItem onClick={onOpenCommand}>
           Quick actions…
-          <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
+          <DropdownMenuShortcut>{apple ? "⌘K" : "Ctrl K"}</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
 
@@ -430,11 +464,11 @@ function MainMenu({
           <DropdownMenuSubContent className="w-60">
             <DropdownMenuItem onClick={undo} disabled={!canUndo}>
               Undo
-              <DropdownMenuShortcut>⌘Z</DropdownMenuShortcut>
+              <DropdownMenuShortcut>{apple ? "⌘Z" : "Ctrl Z"}</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={redo} disabled={!canRedo}>
               Redo
-              <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
+              <DropdownMenuShortcut>{apple ? "⇧⌘Z" : "Ctrl Shift Z"}</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => addLayer("path")}>New path layer</DropdownMenuItem>

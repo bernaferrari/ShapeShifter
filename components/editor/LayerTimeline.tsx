@@ -637,7 +637,7 @@ export function LayerTimeline({
             type="button"
             className={cn(
               "grid size-6 shrink-0 place-items-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
-              compact && "size-11 mr-2 shrink-0 touch-manipulation",
+              compact && "size-11 mr-1 shrink-0 touch-manipulation",
             )}
             aria-label={isPlaying ? "Pause" : "Play"}
             title={isPlaying ? "Pause · Space" : "Play · Space"}
@@ -652,7 +652,12 @@ export function LayerTimeline({
           {!compact && (
             <KeyframeStepButton direction={1} compact={false} disabled={!keyframeStops.hasNext} />
           )}
-          <div className="flex h-6 shrink-0 items-center gap-[3px] rounded-md bg-secondary px-1.5 text-[11px] tabular-nums leading-none">
+          <div
+            className={cn(
+              "flex items-center gap-[3px] rounded-md bg-secondary text-[11px] tabular-nums leading-none",
+              compact ? "h-9 min-w-0 px-1 [&>input]:h-11" : "h-6 shrink-0 px-1.5",
+            )}
+          >
             <TimelineCurrentTimeInput color={PLAYHEAD} unit={timeUnit} fps={fps} />
             {!compact && LAYERS_W >= 200 && (
               <>

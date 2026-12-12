@@ -247,7 +247,8 @@ export function WorldFrameChrome({
           const bottom = screen.y + screen.height;
           if (
             bottom < -20 ||
-            bottom > viewportSize.h + 30 ||
+            // A partly occluded badge looks like an extra palette control.
+            bottom + 28 > viewportSize.h - 56 ||
             centerX < -120 ||
             centerX > viewportSize.w + 120
           )

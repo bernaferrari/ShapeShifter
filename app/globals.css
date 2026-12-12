@@ -70,19 +70,19 @@
   --card-foreground: oklch(0.2 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0 0);
-  --primary: oklch(0.6 0.19 251); /* vivid selection blue */
+  --primary: oklch(0.535 0.19 255); /* vivid selection blue */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.965 0 0);
+  --secondary: oklch(0.957 0.006 260);
   --secondary-foreground: oklch(0.25 0 0);
-  --muted: oklch(0.961 0 0); /* canvas backdrop */
-  --muted-foreground: oklch(0.54 0 0);
-  --accent: oklch(0.955 0 0);
+  --muted: oklch(0.958 0.005 260); /* canvas backdrop */
+  --muted-foreground: oklch(0.485 0.013 260);
+  --accent: oklch(0.932 0.008 260);
   --accent-foreground: oklch(0.2 0 0);
   --destructive: oklch(0.585 0.222 27.2);
-  --border: oklch(0.92 0 0);
-  --input: oklch(0.92 0 0);
-  --ring: oklch(0.6 0.19 251);
-  --chart-1: oklch(0.6 0.19 251);
+  --border: oklch(0.898 0.007 260);
+  --input: oklch(0.898 0.007 260);
+  --ring: oklch(0.535 0.19 255);
+  --chart-1: oklch(0.535 0.19 255);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
@@ -90,49 +90,49 @@
   --radius: 0.5rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2 0 0);
-  --sidebar-primary: oklch(0.6 0.19 251);
+  --sidebar-primary: oklch(0.535 0.19 255);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.955 0 0);
+  --sidebar-accent: oklch(0.932 0.008 260);
   --sidebar-accent-foreground: oklch(0.2 0 0);
-  --sidebar-border: oklch(0.92 0 0);
-  --sidebar-ring: oklch(0.6 0.19 251);
+  --sidebar-border: oklch(0.898 0.007 260);
+  --sidebar-ring: oklch(0.535 0.19 255);
 }
 
 .dark {
   --elevation-floating:
     0 0 0 0.5px rgb(255 255 255 / 0.12), 0 2px 4px rgb(0 0 0 / 0.3),
     0 8px 20px -4px rgb(0 0 0 / 0.5);
-  --background: oklch(0.255 0 0); /* panels */
+  --background: oklch(0.255 0.009 260); /* panels */
   --foreground: oklch(0.96 0 0);
-  --card: oklch(0.275 0 0);
+  --card: oklch(0.285 0.011 260);
   --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.275 0 0);
+  --popover: oklch(0.285 0.011 260);
   --popover-foreground: oklch(0.96 0 0);
-  --primary: oklch(0.64 0.18 251);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.31 0 0);
+  --primary: oklch(0.755 0.138 248);
+  --primary-foreground: oklch(0.185 0.035 252);
+  --secondary: oklch(0.332 0.011 260);
   --secondary-foreground: oklch(0.96 0 0);
-  --muted: oklch(0.205 0 0); /* canvas backdrop */
-  --muted-foreground: oklch(0.7 0 0);
-  --accent: oklch(0.32 0 0);
+  --muted: oklch(0.205 0.007 260); /* canvas backdrop */
+  --muted-foreground: oklch(0.755 0.012 260);
+  --accent: oklch(0.352 0.013 260);
   --accent-foreground: oklch(0.96 0 0);
   --destructive: oklch(0.68 0.19 24);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.64 0.18 251);
-  --chart-1: oklch(0.64 0.18 251);
+  --ring: oklch(0.755 0.138 248);
+  --chart-1: oklch(0.755 0.138 248);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.255 0 0);
+  --sidebar: oklch(0.255 0.009 260);
   --sidebar-foreground: oklch(0.96 0 0);
-  --sidebar-primary: oklch(0.64 0.18 251);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.32 0 0);
+  --sidebar-primary: oklch(0.755 0.138 248);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.352 0.013 260);
   --sidebar-accent-foreground: oklch(0.96 0 0);
   --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.64 0.18 251);
+  --sidebar-ring: oklch(0.755 0.138 248);
 }
 
 :focus-visible {
@@ -140,16 +140,22 @@
   outline-offset: 2px;
 }
 
-/*
- * Form controls already render their own focus treatment (a primary border +
- * soft ring), so the global outline above would stack a third indicator on top.
- * Suppress it for those — buttons/links keep the outline as their indicator.
- */
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-[contenteditable]:focus-visible {
-  outline: none;
+/* Keep keyboard focus visible inside clipped inspector rows and scroll panels. */
+:is(input, textarea, select, [contenteditable]):focus-visible {
+  outline-offset: -2px;
+}
+
+:where(input, output, time, [role="spinbutton"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(h1, h2, h3, [data-slot="dialog-title"]) {
+  text-wrap: balance;
+}
+
+[data-slot="dialog-content"] {
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 
 @layer base {
@@ -218,6 +224,9 @@ body {
   select {
     font-size: 16px !important;
   }
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
   [role="toolbar"] [data-slot="button"],
   header [data-slot="button"] {
     min-width: 44px;
@@ -301,4 +310,19 @@ body {
   100% {
     stroke-dashoffset: 0;
   }
+}
+
+/* The command search field shares its focus treatment with the search icon. */
+[data-slot="command-input-wrapper"]:focus-within {
+  border-color: var(--ring);
+  color: var(--primary);
+}
+[data-slot="command-input"]:focus-visible {
+  outline: none;
+}
+
+/* A success receipt should never intercept the next canvas gesture. */
+[data-sonner-toaster]:not(:has([data-sonner-toast]:not([data-type="success"]), button)),
+[data-sonner-toast][data-type="success"]:not(:has(button)) {
+  pointer-events: none !important;
 }

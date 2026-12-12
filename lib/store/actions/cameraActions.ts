@@ -52,7 +52,12 @@ function animateViewport(
     active = false;
     if (request !== undefined) cancelAnimationFrame(request);
   };
-  if (!animate || typeof requestAnimationFrame === "undefined") {
+  if (
+    !animate ||
+    typeof requestAnimationFrame === "undefined" ||
+    (typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  ) {
     onUpdate(to);
     return cancel;
   }
