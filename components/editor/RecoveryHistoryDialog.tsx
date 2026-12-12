@@ -16,17 +16,23 @@ import {
 type RecoveryEntry = RecoveryCheckpoint & { current?: boolean };
 
 function checkpointDescription(payload: unknown) {
-  const value = typeof payload === "string" ? JSON.parse(payload) : payload;
-  const project = value as {
-    document?: { name?: string; frameIds?: string[]; rootNodeIds?: string[] };
-  } | null;
-  const artboards = project?.document?.frameIds?.length ?? 0;
-  const looseLayers = project?.document?.rootNodeIds?.length ?? 0;
+  let value;
+  try {
+    value = typeof payload === "string" ? JSON.parse(payload) : payload;
+  } catch {
+    return { name: "Unreadable project", detail: "Download a copy to inspect it" };
+  }
+  const document = value?.document;
+  const artboards = Array.isArray(document?.frameIds) ? document.frameIds.length : 0;
+  const looseLayers = Array.isArray(document?.rootNodeIds) ? document.rootNodeIds.length : 0;
   const parts = [`${artboards} ${artboards === 1 ? "artboard" : "artboards"}`];
   if (looseLayers > 0)
     parts.push(`${looseLayers} ${looseLayers === 1 ? "layer" : "layers"} outside artboards`);
   return {
-    name: project?.document?.name || "Pathshift project",
+    name:
+      typeof document?.name === "string" && document.name.trim()
+        ? document.name
+        : "Pathshift project",
     detail: parts.join(" · "),
   };
 }
@@ -48,6 +54,7 @@ export function RecoveryHistoryDialog({
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
+    setCheckpoints([]);
     setLoading(true);
     setError("");
     setSelected(null);
@@ -106,39 +113,40 @@ export function RecoveryHistoryDialog({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const selectedIsCurrent = selected != null && Boolean(checkpoints[selected]?.current);
-  const relativeTime = (savedAt: number) => {
-    const seconds = Math.max(0, Math.round((Date.now() - savedAt) / 1000));
-    if (seconds < 60) return "Just now";
-    const minutes = Math.round(seconds / 60);
-    if (minutes < 60) return `${minutes} min ago`;
-    return new Date(savedAt).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const descriptions = React.useMemo(
+    () => checkpoints.map(({ payload }) => checkpointDescription(payload)),
+    [checkpoints],
+  );
+  const timestamp = (savedAt: number) => {
+    const date = new Date(savedAt);
+    const today = date.toDateString() === new Date().toDateString();
+    return date.toLocaleString(
+      undefined,
+      today
+        ? {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          }
+        : { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" },
+    );
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[440px]">
-        <DialogHeader className="gap-0.5 border-b border-border px-5 pb-3 pt-4">
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[440px]">
+        <DialogHeader className="shrink-0 gap-0.5 border-b border-border pl-5 pr-12 pb-3 pt-4">
           <DialogTitle>Version history</DialogTitle>
           <DialogDescription className="text-[12px]">
             Saved automatically in this browser. Restoring can be undone.
           </DialogDescription>
         </DialogHeader>
         <div
-          className="max-h-80 space-y-0.5 overflow-y-auto p-2"
+          className="min-h-0 max-h-80 space-y-0.5 overflow-y-auto p-2"
           role="listbox"
           aria-label="Saved checkpoints"
         >
           {checkpoints.map((checkpoint, index) => {
-            let description: ReturnType<typeof checkpointDescription>;
-            try {
-              description = checkpointDescription(checkpoint.payload);
-            } catch {
-              description = { name: "Recovery checkpoint", detail: "Saved project" };
-            }
+            const description = descriptions[index]!;
             const isSelected = selected === index;
             return (
               <button
@@ -175,12 +183,15 @@ export function RecoveryHistoryDialog({
                     {checkpoint.current ? description.name : description.detail}
                   </span>
                 </span>
-                <time
-                  dateTime={new Date(checkpoint.savedAt).toISOString()}
-                  className={`shrink-0 text-[12px] tabular-nums text-muted-foreground`}
-                >
-                  {relativeTime(checkpoint.savedAt)}
-                </time>
+                {!checkpoint.current && (
+                  <time
+                    title={new Date(checkpoint.savedAt).toLocaleString()}
+                    dateTime={new Date(checkpoint.savedAt).toISOString()}
+                    className={`shrink-0 text-[12px] tabular-nums text-muted-foreground`}
+                  >
+                    {timestamp(checkpoint.savedAt)}
+                  </time>
+                )}
               </button>
             );
           })}
@@ -203,10 +214,11 @@ export function RecoveryHistoryDialog({
             {error}
           </p>
         )}
-        <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-5">
           <Button
             variant="ghost"
             size="sm"
+            className="pointer-coarse:h-11"
             onClick={download}
             disabled={selected == null || loading || restoring}
           >
@@ -214,6 +226,7 @@ export function RecoveryHistoryDialog({
           </Button>
           <Button
             size="sm"
+            className="pointer-coarse:h-11"
             onClick={restore}
             disabled={selected == null || selectedIsCurrent || loading || restoring}
           >

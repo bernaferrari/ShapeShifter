@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Plus } from "lucide-react";
+import { ArrowLeftRight, Check } from "lucide-react";
+import { PresetIllustration } from "./PresetIllustration";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -58,11 +59,13 @@ export function NewProjectDialog({
 
   const template =
     choice.kind === "template" ? PROJECT_TEMPLATES.find((item) => item.id === choice.id) : null;
-  const width = Number(size.width);
-  const height = Number(size.height);
-  const validSize = (value: number) =>
-    Number.isInteger(value) && value >= 1 && value <= MAX_ARTBOARD_SIZE;
-  const canCreate = template ? true : validSize(width) && validSize(height) && !!name.trim();
+  const validSize = (value: string) =>
+    /^\d+$/.test(value.trim()) && Number(value) >= 1 && Number(value) <= MAX_ARTBOARD_SIZE;
+  const validDimensions = validSize(size.width) && validSize(size.height);
+  const canCreate = !!template || (validDimensions && !!name.trim());
+
+  const activePreset =
+    choice.kind === "blank" ? BLANK_PRESETS.find((item) => item.id === choice.id) : null;
 
   const pickBlank = (id: string) => {
     setChoice({ kind: "blank", id });
@@ -88,8 +91,11 @@ export function NewProjectDialog({
       store.setTimelineCollapsed(false);
       label = picked.title;
     } else {
-      if (!canCreate) return;
-      const artboardName = name.trim() || "Untitled";
+      const preset = BLANK_PRESETS.find((item) => item.id === target.id);
+      const artboardName = name.trim();
+      if (!artboardName || (!preset && !validDimensions)) return;
+      const width = preset?.width ?? Number(size.width);
+      const height = preset?.height ?? Number(size.height);
       store.resetProject(createBlankFrames(artboardName, width, height));
       label = artboardName;
     }
@@ -102,59 +108,53 @@ export function NewProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(680px,calc(100dvh-4rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[860px]">
-        <DialogHeader className="gap-0.5 border-b border-border px-5 pt-4 pb-3">
+      <DialogContent className="flex h-[min(640px,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(860px,calc(100%-2rem))]">
+        <DialogHeader className="gap-0.5 border-b border-border px-4 pt-3 pb-2 pr-12 sm:px-5 sm:pr-12">
           <DialogTitle className="text-[15px]">New project</DialogTitle>
-          <DialogDescription className="text-[12px]">
-            Start from a blank artboard or a ready-made animation.
+          <DialogDescription className="text-[12px] [@media(max-height:500px)]:hidden">
+            Choose a size or an animation template.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="flex min-h-0 flex-1 flex-col min-[560px]:flex-row">
+          <div
+            role="radiogroup"
+            aria-label="Project preset"
+            className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 md:p-5"
+          >
             <section aria-labelledby="new-project-blank" className="space-y-2">
-              <h3 id="new-project-blank" className="text-[12px] font-medium">
-                Blank
+              <h3 id="new-project-blank" className="text-[13px] font-medium">
+                Blank artboards
               </h3>
-              <div
-                role="radiogroup"
-                aria-labelledby="new-project-blank"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-              >
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                 {BLANK_PRESETS.map((preset) => (
                   <PresetCard
+                    compact
                     key={preset.id}
                     selected={choice.kind === "blank" && choice.id === preset.id}
                     onSelect={() => pickBlank(preset.id)}
                     onActivate={() => create({ kind: "blank", id: preset.id })}
                     title={preset.name}
                     meta={`${preset.width} × ${preset.height} dp`}
-                    preview={<BlankArtboard size={preset.width} />}
+                    preview={<PresetIllustration id={preset.id} />}
                   />
                 ))}
                 <PresetCard
+                  compact
                   selected={choice.kind === "blank" && choice.id === CUSTOM_ID}
                   onSelect={() => setChoice({ kind: "blank", id: CUSTOM_ID })}
                   title="Custom"
                   meta="Any size"
-                  preview={
-                    <span className="grid size-12 place-items-center rounded-md border border-dashed border-muted-foreground/50 text-muted-foreground">
-                      <Plus className="size-4" />
-                    </span>
-                  }
+                  preview={<PresetIllustration id={CUSTOM_ID} />}
                 />
               </div>
             </section>
 
             <section aria-labelledby="new-project-templates" className="space-y-2">
-              <h3 id="new-project-templates" className="text-[12px] font-medium">
-                Templates
+              <h3 id="new-project-templates" className="text-[13px] font-medium">
+                Animation templates
               </h3>
-              <div
-                role="radiogroup"
-                aria-labelledby="new-project-templates"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-              >
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 {PROJECT_TEMPLATES.map((item) => {
                   const frames = templateFrames?.get(item.id) ?? [];
                   return (
@@ -174,57 +174,100 @@ export function NewProjectDialog({
           </div>
 
           <form
-            className="flex shrink-0 flex-col gap-4 border-t border-border bg-sidebar p-5 md:w-64 md:border-t-0 md:border-l"
+            className="flex max-h-[60%] min-h-0 shrink-0 flex-col border-t border-border bg-sidebar min-[560px]:max-h-none min-[560px]:w-60 min-[560px]:border-t-0 min-[560px]:border-l md:w-64"
             onSubmit={(event) => {
               event.preventDefault();
               create();
             }}
           >
-            <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              Preset details
-            </p>
-            {template ? (
-              <TemplateDetails
-                template={template}
-                frames={templateFrames?.get(template.id) ?? []}
-              />
-            ) : (
-              <div className="space-y-3">
-                <label className="block space-y-1.5">
-                  <span className="text-[12px] text-muted-foreground">Artboard name</span>
-                  <input
-                    value={name}
-                    maxLength={80}
-                    onChange={(event) => setName(event.target.value)}
-                    className="h-8 w-full rounded-md border border-transparent bg-secondary px-2.5 text-[13px] outline-none hover:border-border focus:border-primary"
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <SizeInput
-                    label="Width"
-                    value={size.width}
-                    invalid={!validSize(width)}
-                    onChange={(value) => editSize({ ...size, width: value })}
-                  />
-                  <SizeInput
-                    label="Height"
-                    value={size.height}
-                    invalid={!validSize(height)}
-                    onChange={(value) => editSize({ ...size, height: value })}
-                  />
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-3 md:p-5">
+              <p className="mb-4 hidden text-[11px] font-medium tracking-wide text-muted-foreground uppercase md:block [@media(max-height:500px)]:hidden">
+                Preset details
+              </p>
+              {template ? (
+                <TemplateDetails
+                  template={template}
+                  frames={templateFrames?.get(template.id) ?? []}
+                />
+              ) : (
+                <div className="space-y-3">
+                  <div className="hidden md:block [@media(max-height:500px)]:hidden">
+                    <p className="text-[14px] font-medium">{activePreset?.name ?? "Custom"}</p>
+                    <p className="mt-1 text-[12px] text-muted-foreground">
+                      {activePreset?.detail ?? "Set your own artboard dimensions"}
+                    </p>
+                  </div>
+                  <label className="block min-w-0 space-y-1.5">
+                    <span className="text-[12px] text-muted-foreground">Artboard name</span>
+                    <input
+                      value={name}
+                      aria-invalid={!name.trim() || undefined}
+                      aria-describedby={!name.trim() ? "project-name-error" : undefined}
+                      maxLength={80}
+                      onChange={(event) => setName(event.target.value)}
+                      className="h-9 pointer-coarse:h-11 w-full rounded-md border border-transparent bg-secondary px-2.5 text-[13px] outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
+                    />
+                  </label>
+                  {!name.trim() && (
+                    <p
+                      id="project-name-error"
+                      role="status"
+                      className="text-[12px] text-destructive"
+                    >
+                      Enter an artboard name.
+                    </p>
+                  )}
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-1">
+                    <SizeInput
+                      label="Width"
+                      value={size.width}
+                      invalid={!validSize(size.width)}
+                      onChange={(value) => editSize({ ...size, width: value })}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 text-muted-foreground pointer-coarse:size-11"
+                      aria-label="Swap width and height"
+                      title="Swap width and height"
+                      disabled={!validDimensions || Number(size.width) === Number(size.height)}
+                      onClick={() => editSize({ width: size.height, height: size.width })}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                    </Button>
+                    <SizeInput
+                      label="Height"
+                      value={size.height}
+                      invalid={!validSize(size.height)}
+                      onChange={(value) => editSize({ ...size, height: value })}
+                    />
+                  </div>
+                  {!validDimensions && (
+                    <p
+                      id="project-size-error"
+                      role="status"
+                      className="text-[12px] text-destructive"
+                    >
+                      Use whole sizes from 1 to {MAX_ARTBOARD_SIZE.toLocaleString()} dp.
+                    </p>
+                  )}
+                  {validDimensions && (
+                    <ArtboardPreview width={Number(size.width)} height={Number(size.height)} />
+                  )}
                 </div>
-                {(!validSize(width) || !validSize(height)) && (
-                  <p role="status" className="text-[12px] text-destructive">
-                    Use whole sizes from 1 to {MAX_ARTBOARD_SIZE.toLocaleString()} dp.
-                  </p>
-                )}
-              </div>
-            )}
-            <div className="mt-auto flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+              )}
+            </div>
+            <div className="mt-auto flex shrink-0 justify-end gap-2 px-3 pb-3 pt-1 md:px-5 md:pb-5">
+              <Button
+                type="button"
+                variant="ghost"
+                className="pointer-coarse:h-11"
+                onClick={() => onOpenChange(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="min-w-20" disabled={!canCreate}>
+              <Button type="submit" className="min-w-24 pointer-coarse:h-11" disabled={!canCreate}>
                 Create
               </Button>
             </div>
@@ -245,6 +288,7 @@ function templateMeta(frames: CanvasFrame[]) {
 }
 
 function PresetCard({
+  compact = false,
   selected,
   onSelect,
   onActivate,
@@ -252,6 +296,7 @@ function PresetCard({
   meta,
   preview,
 }: {
+  compact?: boolean;
   selected: boolean;
   onSelect: () => void;
   onActivate?: () => void;
@@ -260,40 +305,47 @@ function PresetCard({
   preview: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      onDoubleClick={onActivate}
+    <label
       className={cn(
-        "group flex min-w-0 flex-col overflow-hidden rounded-xl text-left transition-[background-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-popover",
+        "relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl text-left transition-[background-color,box-shadow] outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/40 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-popover",
         selected
           ? "bg-primary/10 shadow-[inset_0_0_0_1.5px_var(--primary)]"
           : "shadow-[inset_0_0_0_1px_var(--border)] hover:bg-muted/60",
       )}
     >
-      <span className="m-1 mb-0 grid h-[88px] place-items-center rounded-lg bg-muted/70">
+      <input
+        type="radio"
+        name="project-preset"
+        checked={selected}
+        onChange={onSelect}
+        onDoubleClick={onActivate}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+      {selected && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1.5 right-1.5 md:top-2 md:right-2 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground"
+        >
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+      )}
+      <span
+        className={cn(
+          "m-1 mb-0 h-16 place-items-center rounded-lg bg-muted/70 md:h-[88px]",
+          compact
+            ? "grid h-10 bg-[radial-gradient(var(--border)_0.8px,transparent_0.8px)] bg-size-[9px_9px] bg-center"
+            : "grid",
+        )}
+      >
         {preview}
       </span>
-      <span className="px-3 pt-2 pb-2.5">
-        <span className="block truncate text-[12px] font-medium">{title}</span>
-        <span className="block truncate text-[11px] text-muted-foreground tabular-nums">
+      <span className={cn("px-2 py-2 lg:px-3 md:pb-2.5", compact && "text-center max-md:py-1")}>
+        <span className="block truncate text-[13px] font-medium">{title}</span>
+        <span className="block truncate text-[12px] text-muted-foreground tabular-nums">
           {meta}
         </span>
       </span>
-    </button>
-  );
-}
-
-/** A white artboard whose size hints at the preset's scale. */
-function BlankArtboard({ size }: { size: number }) {
-  const edge = Math.round(18 + (Math.min(size, 108) / 108) * 38);
-  return (
-    <span
-      className="rounded-[3px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2),0_0_0_1px_rgb(0_0_0/0.08)]"
-      style={{ width: edge, height: edge }}
-    />
+    </label>
   );
 }
 
@@ -315,7 +367,7 @@ function TemplateThumbnail({ frames }: { frames: CanvasFrame[] }) {
     [frames],
   );
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex w-full min-w-0 items-center justify-center gap-1">
       {sources.map((source) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -323,8 +375,8 @@ function TemplateThumbnail({ frames }: { frames: CanvasFrame[] }) {
           src={source.src}
           alt=""
           className={cn(
-            "rounded-[3px] bg-white object-contain p-1 shadow-[0_1px_2px_rgb(0_0_0/0.2),0_0_0_1px_rgb(0_0_0/0.08)]",
-            sources.length > 1 ? "size-12" : "size-16",
+            "object-contain p-1 dark:invert dark:hue-rotate-180",
+            sources.length > 1 ? "aspect-square w-[29%] max-w-10" : "size-11 md:size-14",
           )}
         />
       ))}
@@ -369,6 +421,40 @@ function TemplateDetails({
   );
 }
 
+function ArtboardPreview({ width, height }: { width: number; height: number }) {
+  const scale = 104 / Math.max(width, height);
+  const x = Math.max(1, width * scale);
+  const y = Math.max(1, height * scale);
+  return (
+    <div
+      aria-hidden="true"
+      className="hidden md:grid [@media(max-height:570px)]:hidden place-items-center rounded-lg bg-background/50 bg-[radial-gradient(var(--border)_0.8px,transparent_0.8px)] bg-size-[10px_10px] bg-center py-3"
+    >
+      <svg viewBox="-84 -84 168 168" className="size-40 text-primary" fill="none">
+        <rect
+          x={-x / 2}
+          y={-y / 2}
+          width={x}
+          height={y}
+          fill="currentColor"
+          fillOpacity=".09"
+          stroke="currentColor"
+        />
+        <g stroke="currentColor" strokeOpacity=".65">
+          <path d={`M${-x / 2} ${-y / 2 - 8}v-6m0 3h${x}m0 -3v6`} />
+          <path d={`M${x / 2 + 8} ${-y / 2}h6m-3 0v${y}m3 0h-6`} />
+        </g>
+        <g textAnchor="middle" className="fill-foreground text-[12px] tabular-nums">
+          <text y={-y / 2 - 18}>{width}</text>
+          <text transform="rotate(90)" y={-x / 2 - 18}>
+            {height}
+          </text>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 function SizeInput({
   label,
   value,
@@ -381,18 +467,19 @@ function SizeInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block min-w-0 space-y-1.5">
       <span className="text-[12px] text-muted-foreground">{label}</span>
       <span className="relative block">
         <input
           inputMode="numeric"
           aria-label={label}
           aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? "project-size-error" : undefined}
           value={value}
-          onChange={(event) => onChange(event.target.value.replace(/[^\d]/g, ""))}
-          className="h-8 w-full rounded-md border border-transparent bg-secondary pr-8 pl-2.5 text-[13px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
+          onChange={(event) => onChange(event.target.value)}
+          className="h-9 pointer-coarse:h-11 w-full rounded-md border border-transparent bg-secondary pr-6 pl-2 text-[13px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
         />
-        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+        <span className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-[11px] text-muted-foreground">
           dp
         </span>
       </span>
