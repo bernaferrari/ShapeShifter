@@ -13,6 +13,8 @@ import {
   dominantColor,
   gradientFromSolid,
   gradientToSvg,
+  linearGradientAngle,
+  withLinearGradientAngle,
   linearVector,
   normalizeStops,
   reverseGradientStops,
@@ -159,6 +161,73 @@ describe("gradient export", () => {
 });
 
 describe("gradient import", () => {
+  it("keeps relative color stops attached to a mirrored shape", () => {
+    const [layer] = importLayersFromSvg(`<svg viewBox="0 0 20 40">
+      <defs><linearGradient id="g">
+        <stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+      </linearGradient></defs>
+      <rect transform="translate(20 0) scale(-1 1)" x="2" width="10" height="20" fill="url(#g)"/>
+    </svg>`);
+    expect(layer.fillGradient!.x1).toBeCloseTo(1);
+    expect(layer.fillGradient!.x2).toBeCloseTo(0);
+  });
+
+  it("keeps fractional gradient bounds and rotates around their midpoint in the inspector", () => {
+    const [layer] = importLayersFromSvg(`<svg viewBox="0 0 24 24">
+      <defs><linearGradient id="g" x1="25%" y1="10%" x2="75%" y2="10%">
+        <stop offset="0" stop-color="black" stop-opacity="30%"/>
+        <stop offset="1" stop-color="white"/>
+      </linearGradient></defs>
+      <rect width="12" height="12" fill="url(#g)"/>
+    </svg>`);
+    const source = layer.fillGradient!;
+    expect(source).toMatchObject({ x1: 0.25, y1: 0.1, x2: 0.75, y2: 0.1 });
+    expect(source.stops[0].opacity).toBeCloseTo(0.3);
+    const rotated = withLinearGradientAngle(source, 90);
+    expect(linearGradientAngle(rotated)).toBe(90);
+    const roundTrip = importLayersFromSvg(exportStaticSVG([{ ...layer, fillGradient: rotated }]));
+    expect(roundTrip[0].fillGradient).toMatchObject({ x1: 0.5, y1: -0.15, x2: 0.5, y2: 0.35 });
+  });
+
+  it("resolves viewport percentages and preserves color lines across anisotropic scaling", () => {
+    const [layer] = importLayersFromSvg(`<svg viewBox="0 0 20 40">
+      <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x2="50%" y2="25%">
+        <stop offset="0" stop-color="black"/><stop offset="1" stop-color="white"/>
+      </linearGradient></defs>
+      <rect transform="scale(2 1)" width="10" height="10" fill="url(#g)"/>
+    </svg>`);
+    // The previous 10,10 end stop passes through 20,10 in artboard coordinates.
+    // The shortest vector to that color line is 8,16.
+    expect(layer.fillGradient).toMatchObject({
+      coordinateSpace: "userSpace",
+      x1: 0,
+      y1: 0,
+      x2: 8,
+      y2: 16,
+    });
+  });
+
+  it("reads endpoint-only Android gradients and preserves their user-space span when editing", () => {
+    const source: Gradient = {
+      type: "linear",
+      stops: linear.stops,
+      coordinateSpace: "userSpace",
+      x1: 5,
+      y1: 8,
+      x2: 5,
+      y2: 12,
+    };
+    expect(linearGradientAngle(source)).toBe(90);
+    expect(withLinearGradientAngle(source, 0)).toMatchObject({
+      coordinateSpace: "userSpace",
+      x1: 3,
+      y1: 10,
+      x2: 7,
+      y2: 10,
+    });
+    expect(withLinearGradientAngle(linear, 30)).toEqual({ ...linear, angle: 30 });
+  });
+
   it("parses a linearGradient url(#id) fill into the model", () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
       <defs>

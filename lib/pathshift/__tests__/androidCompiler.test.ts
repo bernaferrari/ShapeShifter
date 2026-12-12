@@ -481,6 +481,12 @@ describe("Android artboard compiler", () => {
     ).toBe(false);
   });
 
+  it("omits the baseline API notice for ordinary artwork", () => {
+    expect(compileAndroidArtboard(input()).diagnostics.map((item) => item.code)).not.toContain(
+      "ANDROID_MIN_SDK",
+    );
+  });
+
   it("only emits API-24 path attributes when needed and reports unsupported dashes", () => {
     const source = input();
     source.layers[1] = {

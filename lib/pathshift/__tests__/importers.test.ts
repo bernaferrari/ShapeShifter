@@ -217,6 +217,75 @@ describe("importLayersFromSvg", () => {
   });
 
   describe("style extraction", () => {
+    it("resolves icon color and length units independently of the editor theme", () => {
+      const [circle, line] = importLayersFromSvg(`<svg viewBox="0 0 24 24" stroke="currentColor">
+        <circle cx="50%" cy="50%" r="25%" fill="currentColor" color="#337799"/>
+        <line x1="2px" y1="25%" x2="100%" y2="12px"/>
+      </svg>`);
+      expect(circle).toMatchObject({ strokeColor: "#337799", fillColor: "#337799" });
+      expect(circle.from.subPaths[0].commands[0].points[0]).toEqual({ x: 18, y: 12 });
+      expect(line.strokeColor).toBe("#000000");
+      expect(line.from.subPaths[0].commands.map((c) => c.points[0])).toEqual([
+        { x: 2, y: 6 },
+        { x: 24, y: 12 },
+      ]);
+    });
+
+    it("bakes the accumulated scale into inherited stroke metrics exactly once", () => {
+      const layers = importLayersFromSvg(`<svg>
+        <g transform="translate(5 0) rotate(90) scale( 4 )" stroke="red"
+           style="stroke-width: 2px; stroke-dasharray: 3px, 1.5 0">
+          <path transform="scale(-0.5 0.5)" d="M0 0 L10 0"/>
+        </g>
+      </svg>`);
+      const path = layers.find((layer) => layer.type === "path")!;
+      expect(path.strokeWidth).toBe(4);
+      expect(path.strokeDasharray).toBe("6 3 0");
+      expect(path.from.subPaths[0].commands[1].points[0].y).toBeCloseTo(-20);
+      const [again] = importLayersFromSvg(exportStaticSVG([path]));
+      expect(again.strokeWidth).toBe(4);
+      expect(again.strokeDasharray).toBe("6 3 0");
+    });
+
+    it("respects non-scaling-stroke on the element without implicitly inheriting it", () => {
+      const layers = importLayersFromSvg(`<svg>
+        <g transform="scale(3)" stroke="black" stroke-dasharray="2, 4" vector-effect="non-scaling-stroke">
+          <path d="M0 0L10 0" style="vector-effect: non-scaling-stroke"/>
+          <path d="M0 1L10 1" vector-effect="inherit"/>
+          <path d="M0 2L10 2"/>
+        </g>
+      </svg>`).filter((layer) => layer.type === "path");
+      expect(layers.map((layer) => layer.strokeWidth)).toEqual([1, 1, 3]);
+      expect(layers.map((layer) => layer.strokeDasharray)).toEqual(["2 4", "2 4", "6 12"]);
+    });
+
+    it("uses the geometric mean for anisotropic strokes and resolves percentages against the viewport", () => {
+      const [path] = importLayersFromSvg(`<svg viewBox="0 0 100 100">
+        <path transform="scale(4 1)" d="M0 0 L10 0" stroke="red" stroke-width="2%"
+          stroke-dasharray="5% 2" stroke-opacity="50%" opacity="75%"/>
+      </svg>`);
+      expect(path).toMatchObject({
+        strokeWidth: 4,
+        strokeDasharray: "10 4",
+        strokeAlpha: 0.5,
+        alpha: 0.75,
+      });
+    });
+
+    it("preserves reflected ellipse axes and rounded rectangle corners", () => {
+      const [arc, rect] = importLayersFromSvg(`<svg>
+        <path transform="scale(1 -1)" d="M0 0 A10 5 30 0 1 12 0" />
+        <rect x="2" y="3" width="8" height="12" rx="5" />
+      </svg>`);
+      expect(arc.from.subPaths[0].commands[1].arcParams).toMatchObject({
+        xRotation: -30,
+        sweep: false,
+      });
+      const corners = rect.from.subPaths[0].commands.filter((cmd) => cmd.type === "A");
+      expect(corners).toHaveLength(4);
+      expect(corners[0].arcParams).toMatchObject({ rx: 4, ry: 5 });
+    });
+
     it("extracts fill and stroke colors", () => {
       const layers = importLayersFromSvg(SVG_PATH_TRIANGLE) as Layer[];
       const layer = layers[0];

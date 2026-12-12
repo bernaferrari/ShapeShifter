@@ -17,6 +17,8 @@ Pathshift’s canonical targets are Android VectorDrawable and AnimatedVectorDra
 
 Static Vector XML exports base artwork, not the playhead pose. Intrinsic dimensions remain separate from viewport coordinates.
 
+Path-relative gradients use the bounds of the trimmed base path. Android keeps these coordinates fixed during morphs and trim animations. The exporter warns when the fill may shift or when it approximates an elliptical radial gradient with a circle of equal area.
+
 ## AnimatedVectorDrawable
 
 | Feature                                                               | Preview                                 | Export                                 |
@@ -27,11 +29,13 @@ Static Vector XML exports base artwork, not the playhead pose. Intrinsic dimensi
 | Incompatible path morphs                                              | Held at the start geometry              | Blocked with `INCOMPATIBLE_PATH_MORPH` |
 | Property unsupported by the target layer or format                    | Authoring depends on layer capabilities | Diagnostic rather than silent loss     |
 
-AVD exports bundle drawable, animator, and interpolator resources in a ZIP. Import accepts uncompressed Pathshift AVD ZIPs or related drawable/animated-vector/animator XML files selected together. Compressed third-party ZIPs are outside the importer’s supported archive format.
+AVD exports bundle drawable, animator, and interpolator resources in a ZIP. Pathshift recognizes its own Hold interpolators when you reopen the bundle. Import accepts uncompressed Pathshift AVD ZIPs or related drawable/animated-vector/animator XML files selected together. Compressed third-party ZIPs are outside the importer’s supported archive format.
 
 Morph endpoints need matching command types and counts. Use **Prepare for morph** to align their structure. A successful compatibility check does not replace visual review of the transition.
 
 ## Vector editing
+
+SVG import applies transforms to geometry, stroke widths, and dash lengths. A shape with `vector-effect="non-scaling-stroke"` retains its stroke metrics during import. Under uneven scaling or skew, the editor approximates a varying stroke with one width using the geometric mean of the two stretch factors. Percentage stroke lengths use the normalized viewport diagonal.
 
 Pen, Rectangle, Ellipse, direct anchor/handle editing, validated raw path editing, nested transforms, grouping, and layer organization are available. Ancestor locks apply to descendants.
 

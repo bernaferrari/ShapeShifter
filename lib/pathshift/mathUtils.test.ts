@@ -426,6 +426,14 @@ describe("toAndroidString", () => {
 });
 
 describe("svgToAndroidColor", () => {
+  it("preserves CSS named colors in Android fills and gradient stops", () => {
+    expect(svgToAndroidColor("green")).toBe("#008000");
+    expect(svgToAndroidColor("lime")).toBe("#00ff00");
+    expect(svgToAndroidColor("RebeccaPurple")).toBe("#663399");
+    expect(svgToAndroidColor("gold")).toBe("#ffd700");
+    expect(svgToAndroidColor("#fgaacc")).toBeUndefined();
+  });
+
   it("returns undefined for 'none'", () => {
     expect(svgToAndroidColor("none")).toBeUndefined();
   });

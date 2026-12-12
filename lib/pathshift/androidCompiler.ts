@@ -1,10 +1,7 @@
+import { androidGradientGeometry } from "./export/androidGradient";
+import { ANDROID_HOLD_PATH, platformInterpolator } from "./androidInterpolators";
 import { HOLD_INTERPOLATOR } from "./interpolators";
-import {
-  dominantColor,
-  gradientUsesUserSpace,
-  linearGradientCoordinates,
-  normalizeStops,
-} from "./gradients";
+import { dominantColor, gradientUsesUserSpace, normalizeStops } from "./gradients";
 import { svgToAndroidColor } from "./mathUtils";
 import {
   areAndroidPathsMorphCompatible,
@@ -142,28 +139,42 @@ function gradientStopColor(color: string, opacity: number): string {
   return `#${alpha}${rgb}`;
 }
 
-function gradientXml(gradient: Gradient, width: number, height: number, alpha: number): string {
+interface PaintContext {
+  vector: VectorMetadata;
+  diagnostics: AndroidDiagnostic[];
+}
+
+function gradientPaint(layer: Layer, gradient: Gradient, { vector, diagnostics }: PaintContext) {
+  const geometry = androidGradientGeometry(layer, gradient, vector, (code, message) => {
+    diagnostics.push({ severity: "warning", code, message, layerId: String(layer.id) });
+  });
   const stops = normalizeStops(gradient.stops);
+  // A zero-radius Android gradient cannot inflate. SVG paints a collapsed
+  // gradient with its final stop, including that stop's own opacity.
+  const collapsed =
+    geometry.type === "radial"
+      ? geometry.r <= 0 || number(geometry.r) === "0"
+      : number(geometry.x1) === number(geometry.x2) && number(geometry.y1) === number(geometry.y2);
+  if (collapsed || stops.length < 2) {
+    const last = stops.at(-1);
+    return { color: last ? gradientStopColor(last.color, last.opacity ?? 1) : "#00000000" };
+  }
   const items = stops
     .map((stop) => {
-      return `          <item android:offset="${number(stop.offset)}" android:color="${gradientStopColor(stop.color, (stop.opacity ?? 1) * alpha)}" />`;
+      return `          <item android:offset="${number(stop.offset)}" android:color="${xml(gradientStopColor(stop.color, stop.opacity ?? 1))}" />`;
     })
     .join("\n");
-  if (gradient.type === "radial") {
-    const userSpace = gradientUsesUserSpace(gradient);
-    return `<aapt:attr name="android:fillColor">
-        <gradient android:type="radial" android:centerX="${number(userSpace ? (gradient.cx ?? width / 2) : (gradient.cx ?? 0.5) * width)}" android:centerY="${number(userSpace ? (gradient.cy ?? height / 2) : (gradient.cy ?? 0.5) * height)}" android:gradientRadius="${number(userSpace ? (gradient.r ?? Math.max(width, height) / 2) : (gradient.r ?? 0.5) * Math.max(width, height))}">
+  const attributes =
+    geometry.type === "radial"
+      ? `android:type="radial" android:centerX="${number(geometry.cx)}" android:centerY="${number(geometry.cy)}" android:gradientRadius="${number(geometry.r)}"`
+      : `android:startX="${number(geometry.x1)}" android:startY="${number(geometry.y1)}" android:endX="${number(geometry.x2)}" android:endY="${number(geometry.y2)}"`;
+  return {
+    markup: `<aapt:attr name="android:fillColor">
+        <gradient ${attributes}>
 ${items}
         </gradient>
-      </aapt:attr>`;
-  }
-  const direction = linearGradientCoordinates(gradient);
-  const userSpace = gradientUsesUserSpace(gradient);
-  return `<aapt:attr name="android:fillColor">
-        <gradient android:startX="${number(userSpace ? direction.x1 : direction.x1 * width)}" android:startY="${number(userSpace ? direction.y1 : direction.y1 * height)}" android:endX="${number(userSpace ? direction.x2 : direction.x2 * width)}" android:endY="${number(userSpace ? direction.y2 : direction.y2 * height)}">
-${items}
-        </gradient>
-      </aapt:attr>`;
+      </aapt:attr>`,
+  };
 }
 
 function transformAttributes(layer: Layer): string {
@@ -186,7 +197,7 @@ function transformAttributes(layer: Layer): string {
 function pathElement(
   layer: Layer,
   name: string,
-  vector: VectorMetadata,
+  paint: PaintContext,
   indent: string,
   inheritedAlpha = 1,
 ): string {
@@ -199,11 +210,13 @@ function pathElement(
       layer.fillType === "evenOdd" ? ' android:fillType="evenOdd"' : ""
     } />`;
   }
-  const gradient = layer.fillGradient;
+  const fill = layer.fillGradient
+    ? gradientPaint(layer, layer.fillGradient, paint)
+    : { color: androidColor(layer.fillColor) };
   const attributes = [
     `android:name="${xml(name)}"`,
     `android:pathData="${xml(pathData)}"`,
-    !gradient ? `android:fillColor="${xml(androidColor(layer.fillColor))}"` : "",
+    fill.color ? `android:fillColor="${xml(fill.color)}"` : "",
     `android:fillAlpha="${number((layer.fillAlpha ?? 1) * inheritedAlpha)}"`,
     `android:strokeColor="${xml(androidColor(layer.strokeColor))}"`,
     `android:strokeAlpha="${number((layer.strokeAlpha ?? 1) * inheritedAlpha)}"`,
@@ -218,12 +231,10 @@ function pathElement(
   ]
     .filter(Boolean)
     .join(`\n${indent}    `);
-  if (!gradient) return `${indent}<path\n${indent}    ${attributes} />`;
-  const viewportWidth = vector.viewportWidth ?? vector.width;
-  const viewportHeight = vector.viewportHeight ?? vector.height;
+  if (!fill.markup) return `${indent}<path\n${indent}    ${attributes} />`;
   // Path fillAlpha stays outside the complex color. This lets Android animate
   // fillAlpha without multiplying a static alpha already baked into every stop.
-  return `${indent}<path\n${indent}    ${attributes}>\n${indent}  ${gradientXml(gradient, viewportWidth, viewportHeight, 1)}\n${indent}</path>`;
+  return `${indent}<path\n${indent}    ${attributes}>\n${indent}  ${fill.markup}\n${indent}</path>`;
 }
 
 function hasTransform(layer: Layer): boolean {
@@ -276,23 +287,6 @@ function transformedClipPathBlock(block: TimelineBlock, layer: Layer): TimelineB
     fromValue: clipPathDataString(layer, parsePath(block.fromValue)),
     toValue: clipPathDataString(layer, parsePath(block.toValue)),
   };
-}
-
-function platformInterpolator(value?: string): string | null {
-  switch (value) {
-    case "FAST_OUT_LINEAR_IN":
-      return "@android:interpolator/fast_out_linear_in";
-    case "LINEAR_OUT_SLOW_IN":
-      return "@android:interpolator/linear_out_slow_in";
-    case "ACCELERATE_DECELERATE":
-      return "@android:anim/accelerate_decelerate_interpolator";
-    case "LINEAR":
-      return "@android:anim/linear_interpolator";
-    case "FAST_OUT_SLOW_IN":
-      return "@android:interpolator/fast_out_slow_in";
-    default:
-      return null;
-  }
 }
 
 function customBezier(value: string | undefined): [number, number, number, number] | null {
@@ -405,6 +399,7 @@ export function compileAndroidArtboard(input: AndroidArtboardInput): AndroidExpo
     children.set(parent, [...(children.get(parent) ?? []), layer]);
   }
 
+  const paint = { vector: input.vector, diagnostics };
   const render = (layer: Layer, depth: number): string => {
     const indent = "  ".repeat(depth);
     const name = names.get(String(layer.id))!;
@@ -414,9 +409,9 @@ export function compileAndroidArtboard(input: AndroidArtboardInput): AndroidExpo
       return `${indent}<group android:name="${xml(name)}"${transformAttributes(layer)}>\n${body}\n${indent}</group>`;
     }
     if (!transformWrapperLayerIds.has(String(layer.id))) {
-      return pathElement(layer, name, input.vector, indent, effectiveAlpha(layer));
+      return pathElement(layer, name, paint, indent, effectiveAlpha(layer));
     }
-    const element = pathElement(layer, name, input.vector, `${indent}  `, effectiveAlpha(layer));
+    const element = pathElement(layer, name, paint, `${indent}  `, effectiveAlpha(layer));
     return `${indent}<group android:name="${xml(`${name}_transform`)}"${transformAttributes(layer)}>\n${element}\n${indent}</group>`;
   };
 
@@ -596,7 +591,7 @@ ${body}
       // A step: flat until the very end, then up. PathInterpolator needs x to only increase.
       files.push({
         path: `res/interpolator/${name}.xml`,
-        content: `<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android" android:pathData="M 0,0 L 0.9999,0 L 1,1" />\n`,
+        content: `<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android" android:pathData="${ANDROID_HOLD_PATH}" />\n`,
       });
       return `@interpolator/${name}`;
     }
@@ -680,6 +675,23 @@ ${targets.map((target) => `  <target android:name="${xml(target.name)}" android:
 
   const requiresApi24 = hasGradient || layers.some((layer) => layer.fillType === "evenOdd");
   for (const layer of layers) {
+    const animated = animatedPropertiesByLayer.get(String(layer.id));
+    if (
+      layer.fillGradient &&
+      !gradientUsesUserSpace(layer.fillGradient) &&
+      animated &&
+      ["pathData", "trimPathStart", "trimPathEnd", "trimPathOffset"].some((property) =>
+        animated.has(property),
+      )
+    ) {
+      diagnostics.push({
+        severity: "warning",
+        code: "GRADIENT_BOUNDS_ANIMATED",
+        message:
+          "Android fixes this gradient to the base shape. It may shift relative to the fill as the path morphs or trims.",
+        layerId: String(layer.id),
+      });
+    }
     if (layer.strokeDasharray) {
       diagnostics.push({
         severity: "warning",
@@ -690,12 +702,12 @@ ${targets.map((target) => `  <target android:name="${xml(target.name)}" android:
       });
     }
   }
-  diagnostics.push({
-    severity: "info",
-    code: "ANDROID_MIN_SDK",
-    message: requiresApi24
-      ? "Gradient vectors and evenOdd fills require Android API 24 or newer."
-      : "VectorDrawable output supports Android API 21 or newer.",
-  });
+  if (requiresApi24) {
+    diagnostics.push({
+      severity: "info",
+      code: "ANDROID_MIN_SDK",
+      message: "Gradients and even-odd fills require Android API 24 or newer.",
+    });
+  }
   return { resourceName, files, diagnostics };
 }

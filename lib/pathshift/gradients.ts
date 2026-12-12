@@ -88,6 +88,45 @@ export function linearGradientCoordinates(
   return linearVector(gradient.angle ?? 0);
 }
 
+/** Transform the normal to the equal-color lines by the inverse transpose.
+ * Scaling the two endpoints directly tilts those lines under anisotropic
+ * transforms. Using the adjugate avoids division by a zero determinant. */
+export function transformLinearGradient(
+  gradient: Gradient,
+  [a, b, c, d, e, f]: readonly [number, number, number, number, number, number],
+) {
+  const vector = linearGradientCoordinates(gradient);
+  const x1 = a * vector.x1 + c * vector.y1 + e;
+  const y1 = b * vector.x1 + d * vector.y1 + f;
+  const dx = vector.x2 - vector.x1;
+  const dy = vector.y2 - vector.y1;
+  const nx = d * dx - b * dy;
+  const ny = a * dy - c * dx;
+  const norm = nx * nx + ny * ny;
+  const factor = norm ? ((a * d - b * c) * (dx * dx + dy * dy)) / norm : 0;
+  return { x1, y1, x2: x1 + nx * factor, y2: y1 + ny * factor };
+}
+
+export function linearGradientAngle(gradient: Gradient): number {
+  if (finite(gradient.angle)) return gradient.angle;
+  const { x1, y1, x2, y2 } = linearGradientCoordinates(gradient);
+  return (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+}
+
+/** Imported endpoints override angle. Rotate those endpoints around their own center. */
+export function withLinearGradientAngle(gradient: Gradient, angle: number): Gradient {
+  if (!finite(gradient.x1) || !finite(gradient.y1) || !finite(gradient.x2) || !finite(gradient.y2))
+    return { ...gradient, angle };
+  const { x1, y1, x2, y2 } = gradient;
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const radius = Math.hypot(x2 - x1, y2 - y1) / 2;
+  const radians = (angle * Math.PI) / 180;
+  const dx = Math.cos(radians) * radius;
+  const dy = Math.sin(radians) * radius;
+  return { ...gradient, angle, x1: cx - dx, y1: cy - dy, x2: cx + dx, y2: cy + dy };
+}
+
 const fmt = (n: number) => Number(n.toFixed(4)).toString();
 
 const SAFE_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

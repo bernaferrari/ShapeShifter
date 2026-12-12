@@ -240,6 +240,56 @@ describe("AVD import", () => {
     expect(imported.diagnostics).toEqual([]);
   });
 
+  it("round-trips Hold through a ZIP, even with a platform easing in the artboard name", () => {
+    const bundle = compileAndroidArtboard({
+      name: "fast_out_slow_in",
+      vector: { id: "v", name: "Icon", width: 24, height: 24, alpha: 1 },
+      layers: [heart()],
+      animation: {
+        id: "motion",
+        name: "Blink",
+        duration: 500,
+        blocks: [
+          {
+            id: "fade",
+            layerId: "heart",
+            propertyName: "fillAlpha",
+            fromValue: 1,
+            toValue: 0,
+            startTime: 0,
+            endTime: 500,
+            interpolator: "HOLD",
+          },
+        ],
+      },
+    });
+    const files = parseZip(createZip(bundle.files)).map(({ path, content }) => ({
+      path,
+      content: String(content),
+    }));
+    const imported = importAnimatedVectorBundle(files);
+    expect(imported.animation.blocks).toMatchObject([
+      {
+        interpolator: "HOLD",
+        propertyName: "fillAlpha",
+        startTime: 0,
+        endTime: 500,
+        fromValue: 1,
+        toValue: 0,
+      },
+    ]);
+    expect(imported.diagnostics).toEqual([]);
+
+    // A matching name alone is not enough. A different path is unsupported.
+    const resource = files.find((file) => file.path.startsWith("res/interpolator/"))!;
+    resource.content = resource.content.replace("0.9999", "0.25");
+    const other = importAnimatedVectorBundle(files);
+    expect(other.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "INTERPOLATOR_UNSUPPORTED" }),
+    );
+    expect(other.animation.blocks[0]?.interpolator).not.toBe("HOLD");
+  });
+
   it("restores pathData morph endpoints onto the layer", () => {
     const from = "M0 0 L10 10";
     const to = "M2 2 L8 8";

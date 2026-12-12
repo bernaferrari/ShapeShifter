@@ -1,5 +1,6 @@
 import { generateId } from "./ids";
-import { parsePath, ensureStableCommandIds } from "./pathUtils";
+import { transformLinearGradient } from "./gradients";
+import { parsePath, ensureStableCommandIds, getPathDataBounds } from "./pathUtils";
 import { arcToBeziers } from "./geometry";
 import type {
   Command,
@@ -48,7 +49,10 @@ function parseSvgTransform(attr: string): Matrix {
   const re = /(\w+)\s*\(([^)]*)\)/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(attr)) !== null) {
-    const nums = match[2].split(/[\s,]+/).map(Number);
+    const nums = match[2]
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
     let m: Matrix;
     switch (match[1]) {
       case "translate":
@@ -136,7 +140,7 @@ function transformPathData(path: PathData, matrix: Matrix): PathData {
             ? {
                 rx: (cmd.arcParams.rx ?? 0) * sx,
                 ry: (cmd.arcParams.ry ?? 0) * sy,
-                xRotation: (cmd.arcParams.xRotation ?? 0) + rotDeg,
+                xRotation: rotDeg + (det < 0 ? -1 : 1) * (cmd.arcParams.xRotation ?? 0),
                 largeArc: cmd.arcParams.largeArc,
                 sweep: det < 0 ? !cmd.arcParams.sweep : cmd.arcParams.sweep,
               }
@@ -202,19 +206,59 @@ function transformPathData(path: PathData, matrix: Matrix): PathData {
 
 // ── Shape-to-path converters ────────────────────────────────────────────
 
+function svgLength(raw: string | null, basis: number, fallback = 0): number {
+  if (!raw?.trim()) return fallback;
+  const value = raw.trim();
+  const n = value.endsWith("%")
+    ? (Number(value.slice(0, -1)) / 100) * basis
+    : Number(value.replace(/px$/i, ""));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/** SVG defines stroke percentages relative to the normalized viewport diagonal. */
+function viewportFor(root: Element) {
+  const box = root
+    .getAttribute("viewBox")
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const useBox = box?.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0;
+  const width = useBox ? box[2] : svgLength(root.getAttribute("width"), 24, 24);
+  const height = useBox ? box[3] : svgLength(root.getAttribute("height"), 24, 24);
+  return { width, height, diagonal: Math.hypot(width, height) / Math.SQRT2 };
+}
+
 const pathFromRect = (element: Element) => {
-  const x = Number(element.getAttribute("x") ?? 0);
-  const y = Number(element.getAttribute("y") ?? 0);
-  const width = Number(element.getAttribute("width") ?? 0);
-  const height = Number(element.getAttribute("height") ?? 0);
+  const viewport = viewportFor(element.ownerDocument.documentElement);
+  const x = svgLength(element.getAttribute("x"), viewport.width);
+  const y = svgLength(element.getAttribute("y"), viewport.height);
+  const width = svgLength(element.getAttribute("width"), viewport.width);
+  const height = svgLength(element.getAttribute("height"), viewport.height);
+  if (width <= 0 || height <= 0) return "";
+  const radiusX = svgLength(element.getAttribute("rx"), viewport.width, NaN);
+  const radiusY = svgLength(element.getAttribute("ry"), viewport.height, NaN);
+  const rx = Math.min(width / 2, Number.isFinite(radiusX) ? radiusX : radiusY);
+  const ry = Math.min(height / 2, Number.isFinite(radiusY) ? radiusY : radiusX);
+  if (rx > 0 && ry > 0) {
+    const corner = `A ${rx} ${ry} 0 0 1`;
+    return [
+      `M ${x + rx} ${y} L ${x + width - rx} ${y} ${corner} ${x + width} ${y + ry}`,
+      `L ${x + width} ${y + height - ry} ${corner} ${x + width - rx} ${y + height}`,
+      `L ${x + rx} ${y + height} ${corner} ${x} ${y + height - ry}`,
+      `L ${x} ${y + ry} ${corner} ${x + rx} ${y} Z`,
+    ].join(" ");
+  }
   return `M ${x} ${y} L ${x + width} ${y} L ${x + width} ${y + height} L ${x} ${y + height} Z`;
 };
 
 const pathFromCircle = (element: Element) => {
-  const cx = Number(element.getAttribute("cx") ?? 0);
-  const cy = Number(element.getAttribute("cy") ?? 0);
-  const rx = Number(element.getAttribute("r") ?? element.getAttribute("rx") ?? 0);
-  const ry = Number(element.getAttribute("r") ?? element.getAttribute("ry") ?? rx);
+  const viewport = viewportFor(element.ownerDocument.documentElement);
+  const cx = svgLength(element.getAttribute("cx"), viewport.width);
+  const cy = svgLength(element.getAttribute("cy"), viewport.height);
+  const radius = svgLength(element.getAttribute("r"), viewport.diagonal);
+  const rx = svgLength(element.getAttribute("rx"), viewport.width, radius);
+  const ry = svgLength(element.getAttribute("ry"), viewport.height, rx);
+  if (rx <= 0 || ry <= 0) return "";
   const k = 0.552284749831;
   return [
     `M ${cx + rx} ${cy}`,
@@ -227,10 +271,11 @@ const pathFromCircle = (element: Element) => {
 };
 
 const pathFromLine = (element: Element) => {
-  const x1 = Number(element.getAttribute("x1") ?? 0);
-  const y1 = Number(element.getAttribute("y1") ?? 0);
-  const x2 = Number(element.getAttribute("x2") ?? 0);
-  const y2 = Number(element.getAttribute("y2") ?? 0);
+  const viewport = viewportFor(element.ownerDocument.documentElement);
+  const x1 = svgLength(element.getAttribute("x1"), viewport.width);
+  const y1 = svgLength(element.getAttribute("y1"), viewport.height);
+  const x2 = svgLength(element.getAttribute("x2"), viewport.width);
+  const y2 = svgLength(element.getAttribute("y2"), viewport.height);
   return `M ${x1} ${y1} L ${x2} ${y2}`;
 };
 
@@ -281,23 +326,22 @@ function parseGradientStops(el: Element, doc: Document, depth = 0): GradientStop
     return {
       offset: stopOffset(read("offset")),
       color: read("stop-color") || "#000000",
-      opacity: opacityRaw === "" ? 1 : Math.max(0, Math.min(1, Number(opacityRaw) || 0)),
+      opacity: opacity(opacityRaw),
     };
   });
 }
 
 type GradientLookupEntry = {
   gradient: Gradient;
-  userSpaceTransform?: Matrix;
+  transform: Matrix;
 };
 
-function transformUserSpaceGradient(gradient: Gradient, matrix: Matrix): Gradient {
-  if (gradient.coordinateSpace !== "userSpace" || isIdentity(matrix))
-    return structuredClone(gradient);
+function transformGradient(gradient: Gradient, matrix: Matrix): Gradient {
+  if (isIdentity(matrix)) return structuredClone(gradient);
   if (gradient.type === "linear") {
-    const start = transformPoint(matrix, { x: gradient.x1 ?? 0, y: gradient.y1 ?? 0 });
-    const end = transformPoint(matrix, { x: gradient.x2 ?? 1, y: gradient.y2 ?? 0 });
-    return { ...structuredClone(gradient), x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+    const { x1, y1, x2, y2 } = transformLinearGradient(gradient, matrix);
+    const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    return { ...structuredClone(gradient), x1, y1, x2, y2, angle };
   }
   const center = transformPoint(matrix, { x: gradient.cx ?? 0.5, y: gradient.cy ?? 0.5 });
   const sx = Math.hypot(matrix[0], matrix[1]);
@@ -318,76 +362,41 @@ function transformUserSpaceGradient(gradient: Gradient, matrix: Matrix): Gradien
 /** Build a map of gradient id → model Gradient. */
 function buildGradientLookup(doc: Document): Map<string, GradientLookupEntry> {
   const map = new Map<string, GradientLookupEntry>();
+  const viewport = viewportFor(doc.documentElement);
   for (const el of Array.from(doc.querySelectorAll("linearGradient, radialGradient"))) {
     const id = el.getAttribute("id");
     if (!id) continue;
     const stops = parseGradientStops(el, doc);
     if (stops.length < 2) continue;
 
-    const units = (el.getAttribute("gradientUnits") || "objectBoundingBox").trim();
-    const isRadial = el.tagName.toLowerCase() === "radialgradient";
-
-    if (units === "userSpaceOnUse") {
-      // Preserve the source coordinate system instead of collapsing Android/SVG
-      // endpoints into an angle. That lets a static SVG or VectorDrawable make a
-      // lossless round-trip even when a path occupies only part of the viewport.
-      if (isRadial) {
-        map.set(id, {
-          gradient: {
-            type: "radial",
-            coordinateSpace: "userSpace",
-            stops,
-            cx: parseRatio(el.getAttribute("cx"), 0.5),
-            cy: parseRatio(el.getAttribute("cy"), 0.5),
-            r: parseRatio(el.getAttribute("r"), 0.5),
-          },
-          userSpaceTransform: parseSvgTransform(el.getAttribute("gradientTransform") ?? ""),
-        });
-      } else {
-        map.set(id, {
-          gradient: {
-            type: "linear",
-            coordinateSpace: "userSpace",
-            stops,
-            x1: parseRatio(el.getAttribute("x1"), 0),
-            y1: parseRatio(el.getAttribute("y1"), 0),
-            x2: parseRatio(el.getAttribute("x2"), 1),
-            y2: parseRatio(el.getAttribute("y2"), 0),
-          },
-          userSpaceTransform: parseSvgTransform(el.getAttribute("gradientTransform") ?? ""),
-        });
-      }
+    const userSpace = el.getAttribute("gradientUnits")?.trim() === "userSpaceOnUse";
+    const { width, height, diagonal } = userSpace ? viewport : { width: 1, height: 1, diagonal: 1 };
+    const coordinateSpace = userSpace ? "userSpace" : undefined;
+    const transform = parseSvgTransform(el.getAttribute("gradientTransform") ?? "");
+    let gradient: Gradient;
+    if (el.tagName.toLowerCase() === "radialgradient") {
+      gradient = {
+        type: "radial",
+        coordinateSpace,
+        stops,
+        cx: svgLength(el.getAttribute("cx"), width, width / 2),
+        cy: svgLength(el.getAttribute("cy"), height, height / 2),
+        r: svgLength(el.getAttribute("r"), diagonal, diagonal / 2),
+      };
     } else {
-      // objectBoundingBox (default): coords are already fractions [0..1].
-      if (isRadial) {
-        map.set(id, {
-          gradient: {
-            type: "radial",
-            stops,
-            cx: parseRatio(el.getAttribute("cx"), 0.5),
-            cy: parseRatio(el.getAttribute("cy"), 0.5),
-            r: parseRatio(el.getAttribute("r"), 0.5),
-          },
-        });
-      } else {
-        const x1 = parseRatio(el.getAttribute("x1"), 0);
-        const y1 = parseRatio(el.getAttribute("y1"), 0);
-        const x2 = parseRatio(el.getAttribute("x2"), 1);
-        const y2 = parseRatio(el.getAttribute("y2"), 0);
-        const angle = Math.round((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI);
-        map.set(id, { gradient: { type: "linear", stops, angle } });
-      }
+      const x1 = svgLength(el.getAttribute("x1"), width);
+      const y1 = svgLength(el.getAttribute("y1"), height);
+      const x2 = svgLength(el.getAttribute("x2"), width, width);
+      const y2 = svgLength(el.getAttribute("y2"), height);
+      const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      gradient = { type: "linear", coordinateSpace, stops, x1, y1, x2, y2, angle };
     }
+    map.set(id, { gradient, transform });
   }
   return map;
 }
 
-const parseRatio = (raw: string | null, fallback: number): number => {
-  if (raw == null || raw === "") return fallback;
-  const trimmed = raw.trim();
-  const n = trimmed.endsWith("%") ? Number(trimmed.slice(0, -1)) / 100 : Number(trimmed);
-  return Number.isFinite(n) ? n : fallback;
-};
+const opacity = (raw: string) => Math.max(0, Math.min(1, svgLength(raw, 1, 1)));
 
 /** Extract a `url(#id)` reference target, or null. */
 const urlRef = (value: string): string | null => {
@@ -418,7 +427,10 @@ function getStyle(
   const get = (name: string): string => {
     const own = inlineStyle.get(name) ?? element.getAttribute(name);
     if (own && own !== "inherit") return own;
-    if ((name !== "opacity" && name !== "display") || own === "inherit") {
+    if (
+      (name !== "opacity" && name !== "display" && name !== "vector-effect") ||
+      own === "inherit"
+    ) {
       let parent = element.parentElement;
       while (parent) {
         const style = parent.getAttribute("style") ?? "";
@@ -437,11 +449,31 @@ function getStyle(
     return "";
   };
 
-  const fill = get("fill") || "#000000";
-  const stroke = get("stroke");
-  const fillOpacity = Number(get("fill-opacity") || 1);
-  const strokeOpacity = Number(get("stroke-opacity") || 1);
-  const strokeWidth = Number((get("stroke-width") || "1").trim().replace(/px$/i, ""));
+  // Resolve icon themes at import. Leaving currentColor in the scene makes
+  // the artwork depend on the editor theme and loses the paint on Android.
+  const paint = (name: "fill" | "stroke") => {
+    const value = get(name).trim();
+    return value.toLowerCase() === "currentcolor" ? get("color") || "#000000" : value;
+  };
+  const fill = paint("fill") || "#000000";
+  const stroke = paint("stroke");
+  // Geometry is flattened, so apply its scale to the paint once as well.
+  // A scalar width cannot express skew or anisotropic strokes. The geometric
+  // mean is exact for similarities and matches our PDF approximation otherwise.
+  const [a, b, c, d] = matrix;
+  const scale =
+    get("vector-effect") === "non-scaling-stroke" ? 1 : Math.sqrt(Math.abs(a * d - b * c));
+  const width = get("stroke-width");
+  const dashes = get("stroke-dasharray").trim();
+  const diagonal =
+    width.includes("%") || dashes.includes("%")
+      ? viewportFor(element.ownerDocument.documentElement).diagonal
+      : 1;
+  const strokeWidth = svgLength(width, diagonal, 1) * scale;
+  const dashLengths =
+    dashes && dashes !== "none"
+      ? dashes.split(/[\s,]+/).map((value) => svgLength(value, diagonal, NaN) * scale)
+      : [];
 
   // Resolve a url(#id) gradient fill into the model (solid fill stays a string).
   const fillRefId = fill ? urlRef(fill) : null;
@@ -449,23 +481,28 @@ function getStyle(
   if (fillRefId) {
     const entry = gradients?.get(fillRefId);
     if (entry) {
-      const gradientMatrix = entry.userSpaceTransform
-        ? multiplyMatrices(matrix, entry.userSpaceTransform)
-        : matrix;
-      fillGradient = transformUserSpaceGradient(entry.gradient, gradientMatrix);
+      const gradientMatrix =
+        entry.gradient.coordinateSpace === "userSpace"
+          ? multiplyMatrices(matrix, entry.transform)
+          : entry.transform;
+      fillGradient = transformGradient(entry.gradient, gradientMatrix);
     }
   }
 
   return {
     visible: get("display") !== "none",
-    alpha: Math.max(0, Math.min(1, Number(get("opacity") || 1))),
-    strokeDasharray: get("stroke-dasharray") || undefined,
+    alpha: opacity(get("opacity")),
+    strokeDasharray:
+      dashLengths.every((value) => Number.isFinite(value) && value >= 0) &&
+      dashLengths.some((value) => value > 0)
+        ? dashLengths.join(" ")
+        : undefined,
     ...(fillGradient ? { fillGradient } : {}),
     fillColor: fill === "none" || fillRefId ? "" : fill,
-    fillAlpha: Number.isFinite(fillOpacity) ? fillOpacity : 1,
+    fillAlpha: opacity(get("fill-opacity")),
     strokeColor: stroke === "none" ? "" : stroke,
-    strokeAlpha: Number.isFinite(strokeOpacity) ? strokeOpacity : 1,
-    strokeWidth: Number.isFinite(strokeWidth) ? strokeWidth : 0,
+    strokeAlpha: opacity(get("stroke-opacity")),
+    strokeWidth: Number.isFinite(strokeWidth) ? Math.max(0, strokeWidth) : 0,
     strokeLinecap: (get("stroke-linecap") || "butt") as StrokeLineCap,
     strokeLinejoin: (get("stroke-linejoin") || "miter") as StrokeLineJoin,
     strokeMiterLimit: Number(get("stroke-miterlimit") || 4),
@@ -478,14 +515,37 @@ function layerFromPathData(
   pathData: string,
   id: string,
   matrix: Matrix,
-  style = {},
+  style: Partial<ReturnType<typeof getStyle>> = {},
   parentId: string | null = null,
 ) {
-  let parsed = parsePath(pathData);
-  parsed = transformPathData(parsed, matrix);
-  // k7zp/3t0c: guarantee stable ULID command IDs even for freshly parsed imported geometry.
-  // Harmless no-op on already-good data; upgrades any workspace cmd_ patterns.
-  parsed = ensureStableCommandIds(parsed);
+  const source = parsePath(pathData);
+  const parsed = ensureStableCommandIds(transformPathData(source, matrix));
+  // A rotated, skewed or mirrored object's *new* axis-aligned bounds can
+  // differ from its old ones. Carry its relative gradient into this new box.
+  const gradient = style.fillGradient;
+  const [a, b, c, d] = matrix;
+  if (gradient && gradient.coordinateSpace !== "userSpace" && (b || c || a < 0 || d < 0)) {
+    const before = getPathDataBounds(source);
+    const after = getPathDataBounds(parsed);
+    if (before?.w && before.h && after?.w && after.h) {
+      const local: Matrix = [before.w, 0, 0, before.h, before.x, before.y];
+      const relative: Matrix = [
+        1 / after.w,
+        0,
+        0,
+        1 / after.h,
+        -after.x / after.w,
+        -after.y / after.h,
+      ];
+      style = {
+        ...style,
+        fillGradient: transformGradient(
+          gradient,
+          multiplyMatrices(relative, multiplyMatrices(matrix, local)),
+        ),
+      };
+    }
+  }
   return {
     id,
     name,

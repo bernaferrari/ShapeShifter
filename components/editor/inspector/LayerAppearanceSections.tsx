@@ -5,7 +5,11 @@ import { Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { gradientFromSolid } from "@/lib/pathshift/gradients";
+import {
+  gradientFromSolid,
+  linearGradientAngle,
+  withLinearGradientAngle,
+} from "@/lib/pathshift/gradients";
 import { sharedValue } from "@/lib/pathshift/scene/inspectorSelection";
 import type { FillType, GradientType, Layer } from "@/lib/pathshift/types";
 import { useEditorStore } from "@/lib/store/editorStore";
@@ -547,9 +551,11 @@ export function LayerAppearanceSections({
             {layer.fillGradient.type === "linear" && (
               <NumberRow
                 label="Angle"
-                value={layer.fillGradient.angle ?? 90}
+                value={linearGradientAngle(layer.fillGradient)}
                 suffix="°"
-                onChange={(angle) => onChange({ fillGradient: { ...layer.fillGradient!, angle } })}
+                onChange={(angle) =>
+                  onChange({ fillGradient: withLinearGradientAngle(layer.fillGradient!, angle) })
+                }
               />
             )}
           </GradientEditor>

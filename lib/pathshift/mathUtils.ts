@@ -1,3 +1,4 @@
+import { cssNamedColors } from "./cssNamedColors";
 /**
  * Pathshift 2026 — Foundational Math Utilities
  *
@@ -373,6 +374,7 @@ function luSolve(A: number[][], b: number[], fast?: boolean): number[] {
 export function parseAndroidColor(val: string): RGBA | undefined {
   if (typeof val !== "string") return undefined;
   const v = (val || "").replace(/^\s*#?|\s*$/g, "");
+  if (!/^[a-f0-9]+$/i.test(v)) return undefined;
   const dict: RGBA = { a: 0, r: 0, g: 0, b: 0 };
 
   if (v.length === 3) {
@@ -460,28 +462,8 @@ export function svgToAndroidColor(color: string): string | undefined {
     return toAndroidString({ r, g, b, a });
   }
 
-  // Handle named colors (common subset)
-  const namedColors: Record<string, string> = {
-    black: "#000000",
-    white: "#ffffff",
-    red: "#ff0000",
-    green: "#00ff00",
-    blue: "#0000ff",
-    transparent: "#00000000",
-    yellow: "#ffff00",
-    cyan: "#00ffff",
-    magenta: "#ff00ff",
-    gray: "#808080",
-    grey: "#808080",
-    orange: "#ffa500",
-    purple: "#800080",
-    pink: "#ffc0cb",
-  };
   const lower = color.toLowerCase().trim();
-  if (namedColors[lower]) {
-    const parsed = parseAndroidColor(namedColors[lower]);
-    if (parsed) return toAndroidString(parsed);
-  }
+  if (Object.hasOwn(cssNamedColors, lower)) return cssNamedColors[lower];
 
   // Fallback: try as hex without #
   const parsed = parseAndroidColor(color);

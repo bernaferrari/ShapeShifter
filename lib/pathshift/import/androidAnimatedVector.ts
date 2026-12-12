@@ -1,3 +1,5 @@
+import { ANDROID_HOLD_PATH, namedPlatformInterpolator } from "../androidInterpolators";
+import { HOLD_INTERPOLATOR } from "../interpolators";
 import { generateId } from "../ids";
 import { androidToCssHexColor } from "../mathUtils";
 import { parsePath, pathToString } from "../pathUtils";
@@ -64,17 +66,8 @@ function namedInterpolator(value: string, files: Map<string, string>): ResolvedI
   // subsequent export retain Android's actual default rather than relying on
   // an implicit editor fallback.
   if (!normalized) return { value: "ACCELERATE_DECELERATE" };
-  if (normalized.includes("fast_out_slow_in")) return { value: "FAST_OUT_SLOW_IN" };
-  if (normalized.includes("fast_out_linear_in")) return { value: "FAST_OUT_LINEAR_IN" };
-  if (normalized.includes("linear_out_slow_in")) return { value: "LINEAR_OUT_SLOW_IN" };
-  if (normalized.includes("accelerate_decelerate")) return { value: "ACCELERATE_DECELERATE" };
-  if (
-    normalized === "linear" ||
-    normalized.includes("linear_interpolator") ||
-    normalized.endsWith("/linear")
-  ) {
-    return { value: "LINEAR" };
-  }
+  const platform = namedPlatformInterpolator(normalized);
+  if (platform) return { value: platform };
   const interpolatorXml = files.get(resourceKey(normalized));
   if (!interpolatorXml) {
     return {
@@ -94,6 +87,12 @@ function namedInterpolator(value: string, files: Map<string, string>): ResolvedI
   if (rootName === "linearinterpolator") return { value: "LINEAR" };
   if (rootName === "acceleratedecelerateinterpolator") {
     return { value: "ACCELERATE_DECELERATE" };
+  }
+  if (
+    rootName === "pathinterpolator" &&
+    androidAttr(root, "pathData").trim() === ANDROID_HOLD_PATH
+  ) {
+    return { value: HOLD_INTERPOLATOR };
   }
   const x1 = androidAttr(root, "controlX1");
   const y1 = androidAttr(root, "controlY1");
