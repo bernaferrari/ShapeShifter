@@ -219,3 +219,26 @@ describe("bending keeps every morph pose compatible", () => {
     },
   );
 });
+
+it("simplifies all animated poses together and restores them with Undo", () => {
+  setup();
+  const { layers, animation } = useEditorStore.getState();
+  const from = "M0 0 L1 0 L2 0 L3 0";
+  const to = "M0 0 L2 0 L4 0 L6 0";
+  useEditorStore.setState({
+    layers: [
+      { ...layers[0]!, from: parsePath(from), to: parsePath(to), pathData: parsePath(from) },
+    ],
+    animation: {
+      ...animation,
+      blocks: [{ ...animation.blocks[0]!, fromValue: from, toValue: to }],
+    },
+  });
+  const before = useEditorStore.getState();
+  before.simplifySelectedLayer();
+  const line = androidPathMorphSignature(parsePath("M0 0 L3 0"));
+  expect(signatures()).toEqual([line, line]);
+  expect(useEditorStore.getState().history).toHaveLength(1);
+  useEditorStore.getState().undo();
+  expect(useEditorStore.getState().animation).toEqual(before.animation);
+});

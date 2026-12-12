@@ -1,4 +1,5 @@
 import {
+  simplifyPath,
   reversePath,
   shiftPath,
   deleteCommand,
@@ -23,6 +24,7 @@ import type { Layer, Point } from "../../pathshift/types";
 import type { EditorState } from "../editorStore";
 
 type VectorPathAction =
+  | "simplifySelectedLayer"
   | "reverseSelectedLayer"
   | "shiftSelectedLayer"
   | "editSelectedPathPoint"
@@ -71,6 +73,10 @@ export function createVectorPathActions(
 ): VectorPathActions {
   const endOf = endPath;
   return {
+    simplifySelectedLayer: (tolerance = 0.5) => {
+      if (!Number.isFinite(tolerance) || tolerance < 0) return;
+      commitPathTopology(set, get, get().selectedLayerId, (path) => simplifyPath(path, tolerance));
+    },
     reverseSelectedLayer: () => {
       commitPathTopology(set, get, get().selectedLayerId, reversePath);
     },

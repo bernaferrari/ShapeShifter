@@ -10,7 +10,6 @@ import { create } from "zustand";
 import {
   areAndroidPathsMorphCompatible,
   countPathPoints,
-  simplifyPath,
   getTaperedStrokeWidth,
 } from "../pathshift/pathUtils";
 import type { Rect, Viewport } from "../pathshift/camera";
@@ -62,7 +61,7 @@ import { createTransformActions } from "./actions/transformActions";
 import { booleanSelectionIssue, combineBooleanSelection } from "./commands/booleanSelection";
 import type { BooleanOp } from "../pathshift/path/booleanOperations";
 import { workspaceFromEditor } from "./documentRuntime";
-import { syncEditedTimelinePath, timelinePathSelection } from "./timelinePathEditing";
+import { syncEditedTimelinePath } from "./timelinePathEditing";
 import type { TimelineClipboard, TimelinePasteResult } from "../pathshift/motion/timelineClipboard";
 import type {
   TimelinePreviewRange,
@@ -813,132 +812,6 @@ export const useEditorStore = create<EditorState>((rawSet, get) => {
       }
     },
 
-    selectPoint: (selection, addToMulti = false) => {
-      if (!selection) {
-        set({ selection: null, selectedPoints: [], selectedSubPaths: [] });
-        return;
-      }
-      set((state) => {
-        if (addToMulti) {
-          const exists = state.selectedPoints.some(
-            (p) =>
-              p.subPathIndex === selection.subPathIndex &&
-              p.commandIndex === selection.commandIndex &&
-              p.pointIndex === selection.pointIndex &&
-              p.layerId === selection.layerId &&
-              p.side === selection.side,
-          );
-          const newSelected = exists
-            ? state.selectedPoints.filter(
-                (p) =>
-                  !(
-                    p.subPathIndex === selection.subPathIndex &&
-                    p.commandIndex === selection.commandIndex &&
-                    p.pointIndex === selection.pointIndex &&
-                    p.layerId === selection.layerId &&
-                    p.side === selection.side
-                  ),
-              )
-            : [...state.selectedPoints, selection];
-          return {
-            selection: exists ? (newSelected.at(-1) ?? null) : selection,
-            selectedPoints: newSelected,
-            selectedSubPaths: [],
-            selectedBlockIds: timelinePathSelection(state, selection.layerId),
-          };
-        }
-        return {
-          selection,
-          selectedPoints: [selection],
-          selectedSubPaths: [],
-          selectedBlockIds: timelinePathSelection(state, selection.layerId),
-        };
-      });
-    },
-    selectSubPath: (selection, addToMulti = false) => {
-      if (!selection) {
-        set({ selectedSubPaths: [] });
-        return;
-      }
-      set((state) => {
-        if (addToMulti) {
-          const exists = state.selectedSubPaths.some(
-            (item) =>
-              item.layerId === selection.layerId &&
-              item.side === selection.side &&
-              item.subPathIndex === selection.subPathIndex,
-          );
-          const selectedSubPaths = exists
-            ? state.selectedSubPaths.filter(
-                (item) =>
-                  !(
-                    item.layerId === selection.layerId &&
-                    item.side === selection.side &&
-                    item.subPathIndex === selection.subPathIndex
-                  ),
-              )
-            : [...state.selectedSubPaths, selection];
-          return {
-            selectedLayerId: selection.layerId,
-            editingSide: selection.side,
-            selection: null,
-            selectedPoints: [],
-            selectedSubPaths: selectedSubPaths.length > 0 ? selectedSubPaths : [selection],
-            selectedBlockIds: timelinePathSelection(state, selection.layerId),
-          };
-        }
-        return {
-          selectedLayerId: selection.layerId,
-          editingSide: selection.side,
-          selection: null,
-          selectedPoints: [],
-          selectedSubPaths: [selection],
-          selectedBlockIds: timelinePathSelection(state, selection.layerId),
-        };
-      });
-    },
-    selectMultiplePoints: (points: Selection[]) =>
-      set({
-        selectedPoints: points,
-        selection: points[0] || null,
-        selectedSubPaths: [],
-        selectedBlockIds: timelinePathSelection(get(), points[0]?.layerId),
-      }),
-    selectMultipleSubPaths: (subPaths: SubPathSelection[]) =>
-      set({
-        selectedSubPaths: subPaths,
-        selectedLayerId: subPaths[0]?.layerId ?? get().selectedLayerId,
-        editingSide: subPaths[0]?.side ?? get().editingSide,
-        selection: null,
-        selectedPoints: [],
-        selectedBlockIds: timelinePathSelection(get(), subPaths[0]?.layerId),
-      }),
-    clearSelection: () => set({ selection: null, selectedPoints: [], selectedSubPaths: [] }),
-
-    deselectAll: () =>
-      set({
-        hasCanvasSelection: false,
-        selectionKind: "none",
-        selectedFrameIds: [],
-        selectedLayerIds: [],
-        selectedLayerRefs: [],
-        selection: null,
-        selectedPoints: [],
-        selectedSubPaths: [],
-        selectedBlockIds: [],
-      }),
-
-    getCurrentSelectedPoint: () => {
-      const state = get();
-      if (!state.selection) return null;
-      const layer = state.layers.find((l) => l.id === state.selection?.layerId);
-      if (!layer) return null;
-      const path = state.editingSide === "from" ? layer.from : endOf(layer);
-      const cmd =
-        path.subPaths[state.selection.subPathIndex]?.commands[state.selection.commandIndex];
-      return cmd?.points[state.selection.pointIndex] || null;
-    },
-
     // === Project reset ===
     resetProject: (sourceFrames) => {
       get().pushHistory();
@@ -1014,23 +887,6 @@ export const useEditorStore = create<EditorState>((rawSet, get) => {
       });
     },
 
-    // 1td advanced (14l) impls (smallest, mirrors reverse/boolean patterns exactly, respects editingSide where relevant).
-    simplifySelectedLayer: (tolerance = 0.5) => {
-      const { layers, selectedLayerId, editingSide } = get();
-      const li = layers.findIndex((l) => l.id === selectedLayerId);
-      if (li === -1) return;
-      const lay = layers[li];
-      const target = editingSide === "from" ? lay.from : endOf(lay);
-      const simplified = simplifyPath(target, tolerance);
-      const newLayers = [...layers];
-      if (editingSide === "from") {
-        newLayers[li] = { ...lay, from: simplified, pathData: simplified };
-      } else {
-        newLayers[li] = { ...lay, to: simplified };
-      }
-      get().pushHistory();
-      setDocumentState(set, { layers: newLayers });
-    },
     setSelectedDashPattern: (dash) => {
       get().updateSelectedLayer({ strokeDasharray: dash || undefined });
     },

@@ -1215,6 +1215,14 @@ describe("editorStore", () => {
       });
     });
 
+    it("toggles off the last selected subpath like the last selected point", () => {
+      const subPath = { layerId: getStore().layers[0]!.id, side: "from" as const, subPathIndex: 0 };
+      getStore().selectSubPath(subPath);
+      expect(getStore().selectedSubPaths).toEqual([subPath]);
+      getStore().selectSubPath(subPath, true);
+      expect(getStore().selectedSubPaths).toEqual([]);
+    });
+
     describe("selectMultiplePoints", () => {
       it("sets multiple selected points", () => {
         const sels = [makeSelection(0), { ...makeSelection(0), commandIndex: 1 }];

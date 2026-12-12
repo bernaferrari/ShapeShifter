@@ -2,11 +2,19 @@ import { withBasePathGeometry } from "../playheadPathEditing";
 import { PAGE_ROOT_ID, type LayerSelectionRef } from "../../pathshift/scene/owners";
 import { computeDetailViewport } from "../../pathshift/camera";
 import { vectorFromPageMetadata } from "../../pathshift/vectorSpace";
+import { timelinePathSelection } from "../timelinePathEditing";
 import type { EditorState } from "../editorStore";
 import { cloneLayers, saveActiveFrame, saveActiveRoot } from "../workspaceState";
 
 type SelectionActionKey =
   | "setSpacePanActive"
+  | "selectPoint"
+  | "selectSubPath"
+  | "selectMultiplePoints"
+  | "selectMultipleSubPaths"
+  | "clearSelection"
+  | "deselectAll"
+  | "getCurrentSelectedPoint"
   | "selectLayer"
   | "selectLayers"
   | "selectLayerRefs"
@@ -17,6 +25,10 @@ type SelectionActionKey =
 type SetEditorState = (
   update: Partial<EditorState> | ((state: EditorState) => Partial<EditorState> | EditorState),
 ) => void;
+
+function toggleItem<T>(items: T[], item: T, matches: (candidate: T) => boolean): T[] {
+  return items.some(matches) ? items.filter((candidate) => !matches(candidate)) : [...items, item];
+}
 
 function dedupeLayerSelectionRefs(refs: LayerSelectionRef[]): LayerSelectionRef[] {
   const unique: LayerSelectionRef[] = [];
@@ -35,6 +47,87 @@ export function createSelectionActions(
   get: () => EditorState,
 ): Pick<EditorState, SelectionActionKey> {
   return {
+    selectPoint: (point, additive = false) => {
+      if (!point) return get().clearSelection();
+      set((state) => {
+        const selectedPoints = additive
+          ? toggleItem(
+              state.selectedPoints,
+              point,
+              (p) =>
+                p.layerId === point.layerId &&
+                p.side === point.side &&
+                p.subPathIndex === point.subPathIndex &&
+                p.commandIndex === point.commandIndex &&
+                p.pointIndex === point.pointIndex,
+            )
+          : [point];
+        return {
+          selection: selectedPoints.at(-1) ?? null,
+          selectedPoints,
+          selectedSubPaths: [],
+          selectedBlockIds: timelinePathSelection(state, point.layerId),
+        };
+      });
+    },
+    selectSubPath: (subPath, additive = false) => {
+      if (!subPath) return set({ selectedSubPaths: [] });
+      const { selectedSubPaths } = get();
+      get().selectMultipleSubPaths(
+        additive
+          ? toggleItem(
+              selectedSubPaths,
+              subPath,
+              (p) =>
+                p.layerId === subPath.layerId &&
+                p.side === subPath.side &&
+                p.subPathIndex === subPath.subPathIndex,
+            )
+          : [subPath],
+      );
+    },
+    selectMultiplePoints: (points) =>
+      set({
+        selectedPoints: points,
+        selection: points[0] || null,
+        selectedSubPaths: [],
+        selectedBlockIds: timelinePathSelection(get(), points[0]?.layerId),
+      }),
+    selectMultipleSubPaths: (subPaths) =>
+      set({
+        selectedSubPaths: subPaths,
+        selectedLayerId: subPaths.at(-1)?.layerId ?? get().selectedLayerId,
+        editingSide: subPaths.at(-1)?.side ?? get().editingSide,
+        selection: null,
+        selectedPoints: [],
+        selectedBlockIds: timelinePathSelection(get(), subPaths.at(-1)?.layerId),
+      }),
+    clearSelection: () => set({ selection: null, selectedPoints: [], selectedSubPaths: [] }),
+
+    deselectAll: () =>
+      set({
+        hasCanvasSelection: false,
+        selectionKind: "none",
+        selectedFrameIds: [],
+        selectedLayerIds: [],
+        selectedLayerRefs: [],
+        selection: null,
+        selectedPoints: [],
+        selectedSubPaths: [],
+        selectedBlockIds: [],
+      }),
+
+    getCurrentSelectedPoint: () => {
+      const state = get();
+      if (!state.selection) return null;
+      const layer = state.layers.find((l) => l.id === state.selection?.layerId);
+      if (!layer) return null;
+      const path = state.editingSide === "from" ? layer.from : (layer.to ?? layer.from);
+      const cmd =
+        path.subPaths[state.selection.subPathIndex]?.commands[state.selection.commandIndex];
+      return cmd?.points[state.selection.pointIndex] || null;
+    },
+
     setSpacePanActive: (active) => set({ spacePanActive: active }),
 
     selectLayer: (id) =>
