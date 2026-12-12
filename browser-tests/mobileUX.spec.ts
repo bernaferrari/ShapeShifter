@@ -175,7 +175,12 @@ test("native touch navigation pans empty space and artwork in Move view without 
     ).toBeVisible();
     await page.getByRole("button", { name: "Move canvas", exact: true }).tap();
     const selected = (await art.boundingBox())!;
-    const start = { x: selected.x + selected.width / 2, y: selected.y + selected.height / 2 };
+    // Use integer CSS pixels for both ends of the native drag. Chromium
+    // quantizes fractional contacts differently at the Pixel 7 scale factor.
+    const start = {
+      x: Math.round(selected.x + selected.width / 2),
+      y: Math.round(selected.y + selected.height / 2),
+    };
     await touch("touchStart", start.x, start.y);
     for (let step = 1; step <= 5; step++)
       await touch("touchMove", start.x + step * 8, start.y + step * 4);

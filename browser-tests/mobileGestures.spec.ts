@@ -55,40 +55,24 @@ test("Fit frame focuses one frame and Fit all frames restores the overview", asy
 test("Fit all frames glides through intermediate camera positions through the canvas controls", async ({
   page,
 }) => {
+  const start = new Date("2026-01-01T00:00:00Z");
+  await page.clock.install({ time: start });
   await openPractice(page);
   for (let index = 0; index < 3; index++) {
     await page.getByRole("button", { name: "Zoom options", exact: true }).click();
     await page.getByRole("menuitem", { name: "Zoom in", exact: false }).click();
   }
   await page.getByRole("button", { name: "Zoom options", exact: true }).click();
-  await page.evaluate(() => {
-    const canvas = document.querySelector('svg[aria-label="World canvas"]')!;
-    const samples: string[] = [];
-    const observations = { samples, done: false };
-    (window as typeof window & { fitObservations: typeof observations }).fitObservations =
-      observations;
-    const start = performance.now();
-    const sample = () => {
-      samples.push(canvas.getAttribute("viewBox")!);
-      if (performance.now() - start < 600) requestAnimationFrame(sample);
-      else observations.done = true;
-    };
-    requestAnimationFrame(sample);
-  });
+  // Drive frames explicitly. A busy WebKit runner may paint only twice
+  // during a real-time 220 ms transition.
+  await page.clock.pauseAt(new Date(start.getTime() + 60000));
+  const canvas = page.locator('svg[aria-label="World canvas"]');
+  const samples = [await canvas.getAttribute("viewBox")];
   await page.getByRole("menuitem", { name: "Fit all frames", exact: false }).click();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as typeof window & { fitObservations: { done: boolean } }).fitObservations.done,
-      ),
-    )
-    .toBe(true);
-  const samples = await page.evaluate(
-    () =>
-      (window as typeof window & { fitObservations: { samples: string[] } }).fitObservations
-        .samples,
-  );
+  for (let i = 0; i < 6; i++) {
+    await page.clock.runFor(48);
+    samples.push(await canvas.getAttribute("viewBox"));
+  }
   expect(new Set(samples).size).toBeGreaterThan(3);
   expect(samples.at(-1)).not.toBe(samples[0]);
 });
@@ -458,7 +442,9 @@ test("native phone touches pinch, release outside, edit with one finger, and dra
     await touch("touchMove", [{ id: 3, x: 75, y: y + 50 }]);
     await touch("touchEnd", []);
     expect(await zoom()).toBeCloseTo(pinched, 5);
-    await page.getByRole("button", { name: "Motion", exact: true }).tap();
+    // Keep pinch and sheet drag on the same native input stream. Use
+    // keyboard activation between them to avoid mixing two touch injectors.
+    await page.getByRole("button", { name: "Motion", exact: true }).press("Enter");
     const handle = page.getByRole("slider", { name: "Panel height", exact: true });
     await waitForOpenPanel(page.getByRole("region", { name: "Motion", exact: true }));
     const grab = (await handle.boundingBox())!;
@@ -476,7 +462,7 @@ test("native phone touches pinch, release outside, edit with one finger, and dra
     expect(await zoom()).toBeCloseTo(pinched, 5);
     expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
     await expect(page.getByRole("button", { name: "Zoom options" })).toBeInViewport();
-    await page.getByRole("button", { name: "Zoom options" }).tap();
+    await page.getByRole("button", { name: "Zoom options" }).press("Enter");
     await page.getByRole("menuitem", { name: "Fit selection", exact: false }).click();
     await page.screenshot({ path: "/tmp/pathshift-mobile-motion.png" });
     expect(errors).toEqual([]);

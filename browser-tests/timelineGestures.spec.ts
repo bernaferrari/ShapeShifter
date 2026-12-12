@@ -112,9 +112,11 @@ for (const mobile of [true, false]) {
       await page.screenshot({ path: `/tmp/pathshift-timeline-pinch-${layout}.png` });
       if (mobile) {
         const savedScroll = await scroll();
-        await page.getByRole("button", { name: "Close panel" }).tap();
+        // End the native gesture stream before testing panel persistence.
+        await cdp.detach();
+        await page.getByRole("button", { name: "Close panel" }).press("Enter");
         await expect(viewport).toHaveCount(0);
-        await page.getByRole("button", { name: "Motion", exact: true }).tap();
+        await page.getByRole("button", { name: "Motion", exact: true }).press("Enter");
         await expect.poll(width).toBeCloseTo(zoomed.width, 2);
         await expect.poll(async () => (await scroll()).x).toBeCloseTo(savedScroll.x, 0);
       }
