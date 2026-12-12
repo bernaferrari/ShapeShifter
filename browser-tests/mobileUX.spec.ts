@@ -173,7 +173,11 @@ test("native touch navigation pans empty space and artwork in Move view without 
     await expect(
       page.getByRole("button", { name: "Actions for Moving icon", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Move canvas", exact: true }).tap();
+    // Chromium on Linux can consume a tap immediately after a CDP drag.
+    // The phone toolbar test covers tapping. Verify the mode before dragging artwork.
+    const move = page.getByRole("button", { name: "Move canvas", exact: true });
+    await move.press("Enter");
+    await expect(move).toHaveAttribute("aria-pressed", "true");
     const selected = (await art.boundingBox())!;
     // Use integer CSS pixels for both ends of the native drag. Chromium
     // quantizes fractional contacts differently at the Pixel 7 scale factor.
@@ -188,7 +192,8 @@ test("native touch navigation pans empty space and artwork in Move view without 
     await expect.poll(async () => (await art.boundingBox())!.x).toBeCloseTo(selected.x + 40, 0);
     expect((await art.boundingBox())!.width).toBeCloseTo(initial.width, 4);
     expect(await project(page)).toEqual(before);
-    await page.getByRole("button", { name: "Fit frame", exact: true }).tap();
+    await page.getByRole("button", { name: "Fit frame", exact: true }).press("Enter");
+    await expect.poll(async () => (await art.boundingBox())!.x).toBeCloseTo(initial.x, 0);
     await expect(
       page.getByRole("button", { name: "Actions for Moving icon", exact: true }),
     ).toBeVisible();
