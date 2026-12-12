@@ -34,8 +34,26 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Test
-        run: pnpm test
+      - name: Install Android resource tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Test and link generated Android resources
+        run: PATHSHIFT_ANDROID_SDK="$ANDROID_HOME" pnpm test
 
       - name: Build
         run: pnpm build
+
+      - name: Install browser engines
+        run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: Test desktop and mobile workflows
+        run: pnpm test:browser --workers=2
+
+      - name: Save browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

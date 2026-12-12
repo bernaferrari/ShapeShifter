@@ -38,7 +38,7 @@ The app uses **Next.js 16, React 19, TypeScript, Tailwind CSS 4, and Zustand**. 
 | `pnpm test`      | Run the Vitest suite.                        |
 | `pnpm format`    | Format the repository with Oxfmt.            |
 
-Before submitting a change, run the same checks as [CI](../.github/workflows/ci.yml):
+Run the local checks before submitting a change. [CI](../.github/workflows/ci.yml) also runs the browser suite and Android resource test.
 
 ```bash
 pnpm typecheck
@@ -70,9 +70,20 @@ Keep the canvas, selection, hit testing, persistence, and exports consistent for
 
 The [editor quality review](../plans/editor-quality-review.md) records production-browser acceptance checks, regression results, screenshots, and remaining limits. Include a reproducible asset or project file when reporting an import, morph, or export issue.
 
+## Android resource validation
+
+With Android SDK Platform 36 and Build Tools 36.0.0 installed, point the test at your SDK root.
+
+```bash
+PATHSHIFT_ANDROID_SDK="$ANDROID_HOME" pnpm test lib/pathshift/__tests__/androidResources.test.ts
+```
+
+The test compiles and links a generated animation with AAPT2, including a gradient, a transform wrapper and custom easing. Without this variable, Vitest skips the SDK check. Verify visual fidelity separately on a device or emulator.
+
 ## Browser workflows
 
 ```bash
+pnpm exec playwright install chromium webkit
 pnpm build
 pnpm test:browser
 ```
