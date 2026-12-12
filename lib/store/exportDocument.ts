@@ -102,11 +102,13 @@ export function flushLiveExportDocument() {
 }
 
 export function serializeLiveProject() {
-  return serializeFlushedLiveProject(flushLiveExportDocument());
+  // The canonical graph is published atomically by the store. Autosave does
+  // not need separate copies of the active frame and the page-root layers.
+  return serializeFlushedLiveProject({ state: useEditorStore.getState() });
 }
 
 /** Serialize an already-flushed document without choosing a second export scope. */
-export function serializeFlushedLiveProject(live: ReturnType<typeof flushLiveExportDocument>) {
+export function serializeFlushedLiveProject(live: Pick<LiveExportDocument, "state">) {
   return {
     format: "pathshift" as const,
     document: structuredClone(live.state.document),
@@ -338,7 +340,9 @@ export async function exportLiveDocument(
     name: live.selectedFrame?.name || live.vector.name,
     layers: live.layers,
     vector: live.vector,
-    animation: live.animation,
+    // A static VectorDrawable has no animation targets. Incompatible
+    // keyframes must not prevent exporting the unanimated base artwork.
+    animation: kind === "vector" ? { ...live.animation, blocks: [] } : live.animation,
     hiddenLayerIds: live.hiddenLayerIds,
   });
   if (kind === "vector") {
@@ -351,6 +355,13 @@ export async function exportLiveDocument(
     };
   }
 
+  if (!live.animation.blocks.length) {
+    bundle.diagnostics.push({
+      severity: "error",
+      code: "NO_ANDROID_ANIMATIONS",
+      message: "Add motion to this artboard or choose Vector Drawable for static artwork.",
+    });
+  }
   return {
     ...empty,
     filename: `${bundle.resourceName}-android.zip`,

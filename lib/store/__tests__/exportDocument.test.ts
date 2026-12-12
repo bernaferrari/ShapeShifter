@@ -22,6 +22,36 @@ describe("live project export", () => {
     useEditorStore.getState().resetProject();
   });
 
+  it("keeps static Android export independent of missing or incompatible motion", async () => {
+    const { animation, layers } = useEditorStore.getState();
+    useEditorStore.setState({ animation: { ...animation, blocks: [] } });
+    expect((await exportLiveDocument("avd")).androidDiagnostics).toContainEqual(
+      expect.objectContaining({ severity: "error", code: "NO_ANDROID_ANIMATIONS" }),
+    );
+    useEditorStore.setState({
+      animation: {
+        ...animation,
+        blocks: [
+          {
+            id: "broken",
+            layerId: layers[0]!.id,
+            propertyName: "pathData",
+            startTime: 0,
+            endTime: 500,
+            fromValue: "M0 0L1 1",
+            toValue: "M0 0C1 1 2 2 3 3",
+          },
+        ],
+      },
+    });
+    expect((await exportLiveDocument("avd")).androidDiagnostics).toContainEqual(
+      expect.objectContaining({ severity: "error", code: "INCOMPATIBLE_PATH_MORPH" }),
+    );
+    const vector = await exportLiveDocument("vector");
+    expect(vector.content).toContain("<vector");
+    expect(vector.androidDiagnostics.filter((item) => item.severity === "error")).toEqual([]);
+  });
+
   it("resolves document defaults once and generating previews does not write the store", async () => {
     const store = useEditorStore.getState();
     store.setAnimationDuration(2375);

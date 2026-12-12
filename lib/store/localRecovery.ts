@@ -1,6 +1,7 @@
 const DB_NAME = "pathshift";
 const STORE_NAME = "autosave";
 const KEY = "document";
+const LAST_CHECKPOINT_KEY = "last-checkpoint-at";
 const HISTORY_KEY = "recovery-history";
 export const RECOVERY_LIMIT = 20;
 export const RECOVERY_INTERVAL_MS = 30000;
@@ -36,7 +37,13 @@ export function retainRecoveryCheckpoint(
   force = false,
 ): RecoveryCheckpoint[] {
   if (previous == null) return history;
-  if (!force && history[0] && now - history[0].savedAt < RECOVERY_INTERVAL_MS) return history;
+  if (
+    !force &&
+    history[0] &&
+    now >= history[0].savedAt &&
+    now - history[0].savedAt < RECOVERY_INTERVAL_MS
+  )
+    return history;
   return [{ savedAt: now, payload: previous }, ...history].slice(0, RECOVERY_LIMIT);
 }
 
@@ -63,16 +70,33 @@ export async function writeAutosave(
           tx.abort();
           return;
         }
-        const history = store.get(HISTORY_KEY);
-        history.onsuccess = () => {
-          const retained = retainRecoveryCheckpoint(
-            Array.isArray(history.result) ? history.result : [],
-            value,
-            Date.now(),
-            forceCheckpoint,
-          );
-          if (retained.length) store.put(retained, HISTORY_KEY);
+        if (value == null) {
           store.put(payload, KEY);
+          return;
+        }
+        // Read a scalar instead of cloning up to 20 whole projects on every edit.
+        // Older databases have no timestamp, so consult their history once.
+        const last = store.get(LAST_CHECKPOINT_KEY);
+        last.onsuccess = () => {
+          const now = Date.now();
+          const elapsed = now - last.result;
+          if (
+            !forceCheckpoint &&
+            Number.isFinite(last.result) &&
+            elapsed >= 0 &&
+            elapsed < RECOVERY_INTERVAL_MS
+          ) {
+            store.put(payload, KEY);
+            return;
+          }
+          const history = store.get(HISTORY_KEY);
+          history.onsuccess = () => {
+            const previous = Array.isArray(history.result) ? history.result : [];
+            const retained = retainRecoveryCheckpoint(previous, value, now, forceCheckpoint);
+            if (retained !== previous) store.put(retained, HISTORY_KEY);
+            if (retained.length) store.put(retained[0]!.savedAt, LAST_CHECKPOINT_KEY);
+            store.put(payload, KEY);
+          };
         };
       };
     });

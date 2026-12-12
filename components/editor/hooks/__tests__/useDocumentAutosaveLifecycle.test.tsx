@@ -19,6 +19,7 @@ interface PendingTransaction {
 function createIndexedDbHarness() {
   let failOpen = false;
   const writes: PendingTransaction[] = [];
+  const reads: string[] = [];
   const records = new Map<string, unknown>();
   const db = {
     close: vi.fn(),
@@ -35,6 +36,7 @@ function createIndexedDbHarness() {
         objectStore() {
           return {
             get(key: string) {
+              reads.push(key);
               const request = { result: null as unknown, onsuccess: null as (() => void) | null };
               queueMicrotask(() => {
                 request.result = records.get(key) ?? null;
@@ -63,6 +65,7 @@ function createIndexedDbHarness() {
   };
   return {
     writes,
+    reads,
     records,
     failNextOpen() {
       failOpen = true;
@@ -128,6 +131,33 @@ afterEach(async () => {
 });
 
 describe("autosave lifecycle and truthful status", () => {
+  it("skips reading and rewriting checkpoint payloads between recovery intervals", async () => {
+    const save = async (name: string) => {
+      await React.act(async () => {
+        useEditorStore.getState().updateVector({ name });
+        await settle();
+      });
+      await React.act(async () => {
+        vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+        await settle();
+        storage.writes.at(-1)!.complete();
+        await settle();
+      });
+      expect(latest.status).toBe("saved");
+    };
+    await save("First");
+    await save("Second");
+    const history = storage.records.get("recovery-history");
+    expect(history).toHaveLength(1);
+    storage.reads.length = 0;
+    await save("Third");
+    expect(storage.reads).not.toContain("recovery-history");
+    expect(storage.records.get("recovery-history")).toBe(history);
+    vi.advanceTimersByTime(30000);
+    await save("Fourth");
+    expect(storage.records.get("recovery-history")).toHaveLength(2);
+  });
+
   it("retries a failed startup read without restoring over edits made during the failure", async () => {
     await React.act(async () => {
       root.unmount();
