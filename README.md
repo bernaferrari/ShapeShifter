@@ -5,8 +5,8 @@
 <h1 align="center">Pathshift</h1>
 
 <p align="center">
-  <strong>Draw vectors. Make them move.</strong><br />
-  A vector and motion editor for Android assets, right in your browser.
+  <strong>Turn an SVG into an animated Android icon.</strong><br />
+  Draw paths, tweak curves, and export native Android resources in your browser. No account required.
 </p>
 
 <p align="center">
@@ -18,73 +18,50 @@
 
 ![Pathshift editor halfway through a play-to-pause path morph, with layers, the timeline at 400 ms, and the property inspector](docs/pathshift-editor.jpg)
 
-Draw an icon, refine its curves, then give it motion. Pathshift brings vector
-editing, path morphing, and animation into one workspace, with native
-**VectorDrawable** and **AnimatedVectorDrawable** exports for Android.
+[Open Pathshift](https://shape-shifter-pi.vercel.app/) and press **Play** to watch
+the play button turn into a pause button. Drag the playhead back to see how
+the two shapes fit together at any point in the morph.
 
-Bring your own SVG or Android XML, or start with a built-in example. No account
-or API key required.
+## Edit an SVG by sight
 
-## From a path to an animation
+Want a deeper notch in the heart? Select **Shape** under **Heart icon** and
+click **SVG** in the inspector’s **Path** row. Each command has a tiny drawing
+that highlights the part of the heart it controls.
 
-- **Draw and refine.** Pen, Rectangle, and Ellipse tools; editable anchors and
-  Bézier handles; snapping; and curve-preserving Union, Subtract, Intersect,
-  and Exclude operations.
-- **Build your artwork.** Organize paths and groups across artboards. Adjust
-  fills, linear and radial gradients, strokes, clipping, pivots, and trim paths.
-- **Give it motion.** Animate position, rotation, scale, opacity, colors,
-  strokes, and path geometry. Start with Spin, Tilt, Pulse, Pop, Fade, or Draw
-  presets, then edit their timeline segments.
-- **Shape the timing.** Drag keyframes, snap moments together, and edit exact
-  values. Tune easing with Bézier presets, or open the **graph editor** to drag
-  keyframes in value and time, and reshape easing handles directly. Hold keyframes jump instead of tweening.
-- **See the motion.** Drag position keyframes along the motion path on the
-  canvas, ghost the next keyframe, and press `U` to list only animated layers.
-- **Make a morph.** Edit both endpoint shapes and prepare their path commands
-  for a compatible transition.
-- **Keep editing anywhere.** Use the full workspace on desktop or switch
-  between Layers, Design, and Motion panels on smaller screens. Pan and pinch
-  to zoom the canvas with touch gestures.
+![The SVG inspector on the right shows the first command’s Y value at 11. A dotted line on the heart shows how far the notch moved.](promo/Pathshift-svg-editor.png)
 
-### Edit a path by number
-
-Select a path and click **SVG** in the inspector’s **Path** row. Each command
-shows a miniature of your artwork with its segment highlighted. Select a
-curve to edit its handles and endpoint. Switch to **Points** to see the same
-geometry organized by anchor.
-
-Expand **Path** for inline editing. Drag an X or Y value left
-or right to move the corresponding point or curve handle. A dotted line on
-the canvas shows where the point started. Hold **Alt** (Option on Mac) before
-dragging for finer control, or **Shift** for larger steps. Undo reverses the
-entire drag.
-
-Click or tap a value to enter an exact coordinate. Press **Enter** to apply it
-or **Esc** to discard the draft. Select a point to reveal its curve handles.
+Drag the first **Y** value from **7** to **11**. The notch follows your drag,
+and a dotted line marks where it started. One Undo takes it all the way back.
+For a precise adjustment, click the number and type a value.
 
 ## Your first animation
 
-1. **Choose artwork.** Choose **Import SVG** on the welcome screen or **File → Import SVG as artboard**. The editor sizes a new artboard to the SVG and selects its artwork.
-2. **Add motion.** In **Design → Motion**, choose **Animate → Animate Position**.
-3. **Set another keyframe.** Move the playhead to 500 ms and change **X**. On a phone, the scrubber and exact time field are in **Design**, above the property fields.
-4. **Make it feel right.** Press Play, scrub the timeline, and adjust easing.
-   Use a preview range to focus on one part of the animation, or switch the
-   timeline to the **graph editor** to see each value as a curve. Enable **Show
-   next keyframe** in **Timeline options (⋯)** to see a ghost of the selected
-   object at its next keyframe.
-5. **Export.** Choose **Animated Vector** for an Android animation ZIP,
-   **Vector Drawable** for static Android XML, or **Pathshift project** to keep
-   an editable copy. The export dialog previews the artwork, names the file,
-   and identifies unsupported features before you download.
+Choose **Make an icon move** on the welcome screen or in Editor help.
+The exercise starts with an arrow on the canvas.
 
-For a walkthrough, open **Make an icon move** from Editor help or the command
-palette. For a path morph, use **Edit → Path → Make morph-compatible** to align
-the endpoint commands, then check the transition visually.
+1. Click **Animate Position** to set the starting point.
+2. Move the playhead to **1000 ms** and set **X** to **17**. Pathshift adds the next keyframe.
+3. Scrub back to **150 ms**. In **Timeline options (⋯)**, turn on **Show next keyframe**.
+
+![At 150 ms the purple arrow is just starting to move. A translucent arrow marks its destination at 1000 ms, with the X position curve below.](docs/pathshift-motion.png)
+
+The faint arrow shows where you’ll land. To change how quickly you get there,
+select the **X** track and open the **Graph editor**. Drag a curve handle to
+change the acceleration, then press **Play** to feel the difference.
+
+### Try it with your own artwork
+
+- **Import an icon.** Choose **File → Import SVG as artboard**. Pathshift fits the artboard to the SVG and selects the artwork.
+- **Draw a stroke over time.** Select a stroked path and try the **Draw** preset. Drag the ends of its timeline segment to change the duration.
+- **Morph two shapes.** Edit the start and end poses, then use **Edit → Path → Make morph-compatible** to align their commands. Scrub through the transition to check the result.
 
 ## Exports
 
-Android is the primary target. Other formats cover specific uses rather than
-promising the same result everywhere.
+Choose **Animated Vector** to download the Android drawable, animator, and
+interpolator resources together in a ZIP. The dialog previews the artwork
+and flags unsupported features before you download.
+
+![Export dialog with a blue heart preview, Animated Vector selected, and the 2.6 KB heart_icon-android.zip ready to download.](docs/pathshift-export.png)
 
 | Format                           | What you get                                                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
