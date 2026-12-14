@@ -769,7 +769,10 @@ export function CanvasArea({
                     {layerDropPreview.label}
                   </div>
                 )}
-                {
+                {/* Measure the SVG before constructing any pixel-sized overlays or hit targets. */}
+                {worldPerPx === 0 ? (
+                  <svg ref={worldSvgRef} width="100%" height="100%" aria-hidden />
+                ) : (
                   <svg
                     ref={worldSvgRef}
                     width="100%"
@@ -995,7 +998,7 @@ export function CanvasArea({
                       />
                     )}
                   </svg>
-                }
+                )}
 
                 {worldSize.w > 0 && (
                   <WorldFrameChrome

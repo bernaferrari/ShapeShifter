@@ -121,7 +121,9 @@ export function Toolbar({
           canRedo={canRedo}
         />
         <div className="flex min-w-0 items-center gap-1">
-          <DocumentTitleField value={vector?.name || "Untitled"} />
+          {autosave.status !== "restoring" && (
+            <DocumentTitleField value={vector?.name || "Untitled"} />
+          )}
           <span
             className={
               autosave.status === "error" || autosave.status === "conflict"

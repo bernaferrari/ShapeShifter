@@ -99,3 +99,61 @@ test("system theme follows appearance changes after hydration", async ({ page })
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
+
+test("the first visible artwork belongs to the restored project and has measured handles", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  const title = page.getByRole("textbox", { name: "Artboard name", exact: true });
+  await title.fill("Restored artwork");
+  await title.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Saved locally", exact: true, includeHidden: true }),
+  ).toBeAttached();
+  await page.addInitScript(() => {
+    const sample = () => {
+      const handle = document.querySelector("[data-frame-resize-handle] + rect");
+      if (
+        handle &&
+        getComputedStyle(handle).visibility === "visible" &&
+        handle.getBoundingClientRect().width > 16
+      )
+        document.documentElement.dataset.oversizedHandle = "true";
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  const scripts = "**/_next/static/**/*.js";
+  await page.route(scripts, (route) => route.abort());
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.screenshot();
+  await expect(page.locator("[data-frame-background]").first()).toBeHidden();
+  await expect(title).toBeHidden();
+
+  await page.unroute(scripts);
+  await page.reload();
+  await expect(title).toHaveValue("Restored artwork");
+  await expect(page.locator("[data-frame-background]").first()).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-oversized-handle", "true");
+});
+
+test("starter handles use screen pixels before the first SVG resize notification", async ({
+  page,
+}) => {
+  // A delayed first observer callback must not turn SVG units into CSS pixels.
+  await page.addInitScript(() => {
+    window.ResizeObserver = class extends ResizeObserver {
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        if (!(target instanceof SVGSVGElement)) super.observe(target, options);
+      }
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  const handle = page.locator("[data-frame-resize-handle='nw'] + rect");
+  await expect(handle).toBeVisible();
+  // Playwright's SVG boundingBox includes the 1.25px outline. Measure the rect itself.
+  const width = await handle.evaluate((rect) => rect.getBoundingClientRect().width);
+  expect(width).toBeCloseTo(6, 1);
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RefObject, WheelEvent as ReactWheelEvent } from "react";
 import {
   clientToWorld,
@@ -53,7 +53,8 @@ export function useWorldCamera({
       ),
     [viewport, viewportSize],
   );
-  const worldPerPixel = viewportSize.w > 0 ? view.w / viewportSize.w : 1;
+  // Until the SVG has a viewport there is no valid screen-to-world scale.
+  const worldPerPixel = viewportSize.w > 0 ? view.w / viewportSize.w : 0;
 
   const setView = useCallback(
     (next: Viewport | ((previous: Viewport) => Viewport), options?: { animate?: boolean }) => {
@@ -102,15 +103,19 @@ export function useWorldCamera({
     selectionKind,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = svgRef.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
-      const bounds = entries[0]?.contentRect;
-      if (bounds && bounds.width > 0 && bounds.height > 0) {
-        setViewportSize({ w: bounds.width, h: bounds.height });
-      }
-    });
+    if (!element) return;
+    const measure = ({ width, height }: DOMRectReadOnly) => {
+      if (width <= 0 || height <= 0) return;
+      setViewportSize((size) =>
+        size.w === width && size.h === height ? size : { w: width, h: height },
+      );
+    };
+    // The first observer notification may arrive after paint.
+    measure(element.getBoundingClientRect());
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
     observer.observe(element);
     return () => observer.disconnect();
   }, [isActionMode, svgRef]);

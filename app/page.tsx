@@ -267,6 +267,7 @@ export default function PathshiftEditor() {
   return (
     <div
       className="relative flex h-dvh flex-col bg-background text-foreground"
+      data-restoring={autosave.status === "restoring" || undefined}
       style={compact && visibleHeight ? { height: visibleHeight } : undefined}
       {...dragHandlers}
     >

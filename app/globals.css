@@ -191,6 +191,14 @@ body {
   overflow: hidden;
 }
 
+/* Keep the shell measurable while IndexedDB resolves the project. The server
+ * only knows the starter artwork, which may not belong to this visit. */
+[data-restoring] #editor-canvas > *,
+[data-restoring] [data-workspace-main] .editor-desktop-only,
+[data-restoring] [data-desktop-panel] > * {
+  visibility: hidden;
+}
+
 /* Match PHONE_QUERY in useCompactLayout. CSS chooses the first-paint layout
  * before React can replace the server-rendered workspace with mobile sheets. */
 .editor-mobile-startup-nav {
