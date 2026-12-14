@@ -217,6 +217,7 @@ export function CanvasArea({
     visibleFrames: culledFrames,
     onWheel: handleWorldWheel,
     zoomAtCenter: zoomWorldAtCenter,
+    zoomToActualSize: zoomWorldToActualSize,
     fitToSelection: fitWorldToSelection,
   } = useWorldCamera({
     svgRef: worldSvgRef,
@@ -692,7 +693,7 @@ export function CanvasArea({
     },
     fitWorldToFrames,
     fitWorldToSelection,
-    resetWorldZoom: () => zoomWorldAtCenter(1 / useEditorStore.getState().worldViewport.scale),
+    resetWorldZoom: zoomWorldToActualSize,
     zoomWorldAtCenter,
   });
 
@@ -720,7 +721,7 @@ export function CanvasArea({
                 onLostPointerCapture={worldTouchHandlers.onLostPointerCapture}
               >
                 <CanvasNavigationControls
-                  zoomPercent={worldView.scale * 100}
+                  zoomPercent={worldPerPx > 0 ? 100 / worldPerPx : 100}
                   compact={compact}
                   onFitFrame={
                     selectedFrameId === PAGE_ROOT_ID
@@ -731,9 +732,7 @@ export function CanvasArea({
                   gridDivisions={gridDivisions}
                   onZoomOut={() => zoomWorldAtCenter(0.8)}
                   onZoomIn={() => zoomWorldAtCenter(1.25)}
-                  onZoomToActualSize={() =>
-                    zoomWorldAtCenter(1 / useEditorStore.getState().worldViewport.scale)
-                  }
+                  onZoomToActualSize={zoomWorldToActualSize}
                   onSetGrid={setGridDivisions}
                   onFitSelection={fitWorldToSelection}
                   onReset={resetAllViews}

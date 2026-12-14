@@ -164,6 +164,11 @@ export function useWorldCamera({
     [setView, view],
   );
 
+  /** True 1:1 — one document unit per CSS pixel, independent of the last fit. */
+  const zoomToActualSize = useCallback(() => {
+    if (worldPerPixel > 0) zoomAtCenter(worldPerPixel);
+  }, [worldPerPixel, zoomAtCenter]);
+
   const fitToSelection = useCallback(() => {
     if (selectionKind === "layer" && selectionBounds) {
       const fitted = fitViewportToAspect(
@@ -208,6 +213,7 @@ export function useWorldCamera({
     visibleFrames,
     onWheel,
     zoomAtCenter,
+    zoomToActualSize,
     fitToSelection,
   };
 }

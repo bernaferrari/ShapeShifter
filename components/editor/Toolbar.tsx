@@ -191,7 +191,7 @@ export function Toolbar({
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1.5 max-sm:gap-0.5">
+      <div className="flex items-center justify-end gap-1.5 max-sm:gap-1">
         <div className="flex items-center">
           <HistoryButton
             label="Undo"
@@ -216,7 +216,7 @@ export function Toolbar({
               render={
                 <Button
                   size="sm"
-                  className="h-8 min-w-11 gap-1.5 px-2.5 text-xs sm:min-w-[76px] pointer-coarse:min-h-11"
+                  className="relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[7px] h-8 min-w-11 gap-1.5 px-2.5 text-xs sm:min-w-[76px]"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? "Pause" : "Play"}
                 />
@@ -238,7 +238,7 @@ export function Toolbar({
           <Button
             variant="secondary"
             size="sm"
-            className="h-8 px-2 sm:px-3.5 text-[12px] font-medium pointer-coarse:h-11"
+            className="relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[7px] h-8 px-2 sm:px-3.5 text-[12px] font-medium"
           >
             Export
           </Button>

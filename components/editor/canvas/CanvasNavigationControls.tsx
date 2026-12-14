@@ -65,7 +65,7 @@ export function CanvasNavigationControls({
           title={onFitFrame ? "Fit the active frame" : "Select a frame to fit it"}
           disabled={!onFitFrame}
           onClick={onFitFrame}
-          className="h-11 min-w-11 touch-manipulation rounded-lg bg-card px-3 text-[12px] font-medium [box-shadow:var(--elevation-floating)] disabled:opacity-40"
+          className="relative h-8 min-w-11 touch-manipulation rounded-lg bg-card px-3 text-[12px] after:absolute after:inset-x-0 after:-inset-y-1.5 font-medium [box-shadow:var(--elevation-floating)] disabled:opacity-40"
         >
           Fit frame
         </button>
@@ -78,7 +78,8 @@ export function CanvasNavigationControls({
               aria-label="Zoom options"
               className={cn(
                 "flex h-8 items-center gap-1 rounded-lg bg-card px-2.5 text-[11px] tabular-nums text-muted-foreground [box-shadow:var(--elevation-floating)] transition-colors hover:text-foreground data-popup-open:text-foreground",
-                compact && "h-11 touch-manipulation text-[12px]",
+                compact &&
+                  "relative touch-manipulation text-[12px] after:absolute after:inset-x-0 after:-inset-y-1.5",
               )}
             />
           }

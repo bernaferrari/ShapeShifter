@@ -176,7 +176,7 @@ export function Onboarding({
     <Button
       size="sm"
       variant="secondary"
-      className="h-8 px-2 sm:px-3 pointer-coarse:h-11"
+      className="relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[7px] h-8 px-2 sm:px-3"
       onClick={() => {
         dismiss();
         exercise.start();
@@ -191,7 +191,7 @@ export function Onboarding({
     <Button
       size="sm"
       variant="ghost"
-      className="size-8 text-muted-foreground pointer-coarse:size-11"
+      className="relative size-8 text-muted-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-[7px]"
       onClick={dismiss}
       aria-label="Dismiss onboarding"
     >
@@ -209,7 +209,11 @@ export function Onboarding({
         Import an SVG or try a guided animation.
       </p>
       <div className="mx-auto flex items-center gap-1 sm:mr-0 sm:gap-2">
-        <Button size="sm" className="h-8 px-2 sm:px-3 pointer-coarse:h-11" onClick={onImport}>
+        <Button
+          size="sm"
+          className="relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[7px] h-8 px-2 sm:px-3"
+          onClick={onImport}
+        >
           <Upload aria-hidden className="hidden sm:block" />
           Import SVG
         </Button>
