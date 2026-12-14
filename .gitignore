@@ -1,12 +1,5 @@
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
 # testing
 /coverage
@@ -19,6 +12,10 @@
 /build
 
 # misc
+/.claude/
+/.vercel/
+__pycache__/
+/promo/*.mp4
 .DS_Store
 *.pem
 

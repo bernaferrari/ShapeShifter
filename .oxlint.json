@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn"],
-  "ignorePatterns": [".original-angular/**", "node_modules/**", ".next/**"],
+  "ignorePatterns": ["node_modules/**", ".next/**"],
   "rules": {
     "typescript/no-explicit-any": "warn",
     "typescript/no-unused-vars": "warn",

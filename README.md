@@ -147,6 +147,10 @@ available commands and examples.
 
 ---
 
-Pathshift is a modern reimagining of
-[Alex Lockwood’s ShapeShifter](https://github.com/alexjlockwood/ShapeShifter),
-built around vector drawing and Android motion.
+## License and credits
+
+Pathshift includes software originally developed by [Alex Lockwood](https://github.com/alexjlockwood/ShapeShifter)
+for [ShapeShifter](https://shapeshifter.design), licensed under the [Apache License, Version 2.0](LICENSE).
+
+Copyright 2016-2017 Alex Lockwood  
+Copyright 2026 Pathshift contributors
