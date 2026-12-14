@@ -8,6 +8,7 @@ import { propertyLabel } from "@/lib/pathshift/propertyLabels";
 import { HOLD_INTERPOLATOR } from "@/lib/pathshift/interpolators";
 import { interpolatorControlPoints } from "@/lib/pathshift/motion/timelineKeyframes";
 import type { Layer, TimelineBlock } from "@/lib/pathshift/types";
+import { TimelineContentPlayhead } from "./TimelineTrackLane";
 import { useTimelineViewSettings } from "./timelineViewSettings";
 
 /** After Effects colors X red and Y green; the rest follow a fixed, distinct order. */
@@ -202,6 +203,7 @@ export function TimelineGraphEditor({
       className="sticky top-0 min-w-0 flex-1 bg-background"
       style={{ height, width, position: "sticky" }}
     >
+      <TimelineContentPlayhead gutter={gutter} width={contentWidth} />
       <svg width={width} height={height} className="block" aria-label="Value graph">
         <line
           x1={xAt(0)}

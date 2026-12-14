@@ -7,7 +7,7 @@
  * time instead of being blocked during authoring.
  */
 
-export type ExportFormatId = "vector" | "avd" | "svg" | "lottie" | "pdf";
+export type ExportFormatId = "compose" | "flutter" | "vector" | "avd" | "svg" | "lottie" | "pdf";
 
 export type TrackCapability =
   | "pathData"
@@ -156,7 +156,23 @@ const lottieProfile: FormatProfile = {
   },
 };
 
+function sourceProfile(id: "compose" | "flutter", label: string): FormatProfile {
+  return {
+    id,
+    label,
+    notes: [
+      "Animated icons play once by default. Pass progress from 0 to 1 to control playback.",
+      "Use solid fills and strokes. Gradients, clips, dashes and Android tint are unsupported.",
+    ],
+    capabilities: Object.fromEntries(
+      TRACK_CAPABILITIES.map((track) => [track, { supported: true }]),
+    ) as Record<TrackCapability, FormatCapability>,
+  };
+}
+
 export const CAPABILITY_MATRIX: Record<ExportFormatId, FormatProfile> = {
+  compose: sourceProfile("compose", "Jetpack Compose"),
+  flutter: sourceProfile("flutter", "Flutter"),
   vector: vectorProfile,
   avd: avdProfile,
   svg: svgProfile,

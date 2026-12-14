@@ -85,14 +85,14 @@ export function TimelinePropertyBlock({
   };
 
   return (
-    <div className="group/segment pointer-events-none absolute inset-0 z-[1]">
+    <div className="group/segment pointer-events-none absolute inset-0">
       <button
         type="button"
         data-timeline-block-id={block.id}
         aria-label={`Select ${label} animation from ${block.startTime} to ${block.endTime} milliseconds`}
         aria-pressed={selected}
         className={cn(
-          "pointer-events-auto absolute top-1/2 h-5 -translate-y-1/2 cursor-grab touch-none rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing",
+          "pointer-events-auto absolute top-1/2 z-[1] h-5 -translate-y-1/2 cursor-grab touch-none rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing",
           selected ? "text-primary" : "text-primary/80 hover:text-primary",
         )}
         style={{ left: `${startPct}%`, width: `${Math.max(0, endPct - startPct)}%` }}

@@ -1,15 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { planMixedDrop } from "./worldSelectionDrop";
 import { getCanvasFrameBounds } from "./useWorldCamera";
-import { snapValueToStep, type Rect } from "@/lib/pathshift/camera";
+import { snapValueToStep } from "@/lib/pathshift/camera";
 import {
   ObjectDragGesture,
   type ObjectDragModifiers,
 } from "@/lib/pathshift/gestures/select/ObjectDragGesture";
 import { hitTestOwnedLayers } from "@/lib/pathshift/scene/hitTest";
 import { resolveWorldLayerDraws } from "@/lib/pathshift/scene/render";
-import { getOwnedLayerBounds, type SceneOwner } from "@/lib/pathshift/scene/selection";
+import {
+  getOwnedLayerBounds,
+  unionOwnedLayerBounds,
+  type SceneOwner,
+} from "@/lib/pathshift/scene/selection";
 import { snapRectToGuides, type GuideLine } from "@/lib/pathshift/smartGuides";
 import type { AnimationState, Layer, Point } from "@/lib/pathshift/types";
 import { vectorFromPageMetadata } from "@/lib/pathshift/vectorSpace";
@@ -40,8 +45,6 @@ interface WorldObjectSelectionOptions {
   frames: CanvasFrame[];
   sceneOwners: SceneOwner[];
   selectedLayerRefs: LayerSelectionRef[];
-  selectedLayerRefKeys: Set<string>;
-  selectionBounds: Rect | null;
   snapToGrid: boolean;
   snapStep: number;
   worldPerPixel: number;
@@ -64,8 +67,6 @@ interface ObjectDragBaseline {
   progress: number;
   idSeed: number;
   selectionKey: string;
-  offset: Point;
-  total: Point;
   historyEntry?: EditorState["history"][number];
   cloned: boolean;
   changed: boolean;
@@ -113,8 +114,6 @@ function captureDragBaseline(state: EditorState): ObjectDragBaseline {
     progress: state.progress,
     idSeed: Date.now(),
     selectionKey: selectionKey(state),
-    offset: { x: 0, y: 0 },
-    total: { x: 0, y: 0 },
     cloned: false,
     changed: false,
   };
@@ -124,8 +123,6 @@ export function useWorldObjectSelection({
   frames,
   sceneOwners,
   selectedLayerRefs,
-  selectedLayerRefKeys,
-  selectionBounds,
   snapToGrid,
   snapStep,
   worldPerPixel,
@@ -163,28 +160,17 @@ export function useWorldObjectSelection({
     (point: { x: number; y: number } | null) => {
       if (!point) return null;
       const rootOwner = sceneOwners.find((owner) => owner.ownerId === PAGE_ROOT_ID);
-      const frameOwners = [...sceneOwners]
-        .filter((owner) => owner.ownerId !== PAGE_ROOT_ID)
-        .filter((owner) => {
-          const frame = frames.find((candidate) => candidate.id === owner.ownerId);
-          if (!frame) return false;
-          const bounds = getCanvasFrameBounds(frame);
-          return (
-            point.x >= bounds.x &&
-            point.x <= bounds.x + bounds.w &&
-            point.y >= bounds.y &&
-            point.y <= bounds.y + bounds.h
-          );
-        })
-        .reverse();
+      // A frame's opaque background also occludes artwork on lower frames.
+      const top = hitArtboard(point);
+      const frameOwners = sceneOwners.filter((owner) => owner.ownerId === top);
       const hit = hitTestOwnedLayers(
         rootOwner ? [rootOwner, ...frameOwners] : frameOwners,
         point,
-        Math.max(worldPerPixel * 10, 2),
+        worldPerPixel * 6,
       );
       return hit ? { frameId: hit.ownerId, layerId: hit.layerId } : null;
     },
-    [frames, sceneOwners, worldPerPixel],
+    [hitArtboard, sceneOwners, worldPerPixel],
   );
 
   const selectOwnedLayer = useCallback((hit: { frameId: string; layerId: string | number }) => {
@@ -197,51 +183,39 @@ export function useWorldObjectSelection({
     useEditorStore.getState().selectLayer(hit.layerId);
   }, []);
 
-  const resolveDragTotal = useCallback(
-    (total: { x: number; y: number }, modifiers: ObjectDragModifiers) => {
-      let next = { ...total };
-      if (snapToGrid && !modifiers.bypassSnap) {
-        next = {
-          x: snapValueToStep(next.x, snapStep),
-          y: snapValueToStep(next.y, snapStep),
-        };
-      }
-
-      if (!modifiers.bypassSnap && selectionBounds) {
-        const moving = {
-          ...selectionBounds,
-          x: selectionBounds.x + next.x,
-          y: selectionBounds.y + next.y,
-        };
-        const targets = frames.map(getCanvasFrameBounds);
-        for (const owner of sceneOwners) {
-          const selectedIds = [...selectedLayerRefKeys]
-            .filter((key) => key.startsWith(`${owner.ownerId}:`))
-            .map((key) => key.slice(owner.ownerId.length + 1));
-          const movedIds = selectedWorldSubtreeIds(owner.layers, selectedIds);
-          for (const item of getOwnedLayerBounds(owner)) {
-            if (movedIds.has(String(item.layerId))) continue;
-            targets.push(item.bounds);
-          }
+  // Pointer-down may have just selected a different layer. Freeze bounds and
+  // guide candidates from that selection, before any drag deltas are applied.
+  const createSnapResolver = useCallback(
+    (refs: LayerSelectionRef[]) => {
+      const bounds = unionOwnedLayerBounds(sceneOwners, refs);
+      const targets = frames.map(getCanvasFrameBounds);
+      for (const owner of sceneOwners) {
+        const ids = refs.filter((ref) => ref.ownerId === owner.ownerId).map((ref) => ref.layerId);
+        const moving = selectedWorldSubtreeIds(owner.layers, ids);
+        for (const item of getOwnedLayerBounds(owner)) {
+          if (!moving.has(String(item.layerId))) targets.push(item.bounds);
         }
-        const snapped = snapRectToGuides(moving, targets, worldPerPixel * 6);
-        next.x += snapped.x - moving.x;
-        next.y += snapped.y - moving.y;
-        setSmartGuides(snapped.guides);
-      } else {
-        setSmartGuides([]);
       }
-      return next;
+      return (total: Point, modifiers: ObjectDragModifiers) => {
+        if (modifiers.bypassSnap || Math.hypot(total.x, total.y) < 2 * worldPerPixel) {
+          setSmartGuides([]);
+          return modifiers.bypassSnap ? total : { x: 0, y: 0 };
+        }
+        const next = snapToGrid
+          ? { x: snapValueToStep(total.x, snapStep), y: snapValueToStep(total.y, snapStep) }
+          : { ...total };
+        if (!bounds) return next;
+        const moving = { ...bounds, x: bounds.x + next.x, y: bounds.y + next.y };
+        const snapped = snapRectToGuides(moving, targets, worldPerPixel * 6);
+        const lockX = modifiers.shift && total.x === 0;
+        const lockY = modifiers.shift && total.y === 0;
+        if (!lockX) next.x += snapped.x - moving.x;
+        if (!lockY) next.y += snapped.y - moving.y;
+        setSmartGuides(snapped.guides.filter((g) => (g.orientation === "v" ? !lockX : !lockY)));
+        return next;
+      };
     },
-    [
-      frames,
-      sceneOwners,
-      selectedLayerRefKeys,
-      selectionBounds,
-      snapStep,
-      snapToGrid,
-      worldPerPixel,
-    ],
+    [frames, sceneOwners, snapStep, snapToGrid, worldPerPixel],
   );
 
   const clearFeedback = useCallback(() => {
@@ -263,7 +237,12 @@ export function useWorldObjectSelection({
       }
       initial.marker = beginLiveGesture("world-object", start);
       useEditorStore.setState({ isPlaying: false });
+      const startState = useEditorStore.getState();
+      const refs = [...initial.owners].flatMap(([ownerId, owner]) =>
+        owner.items.map((item) => ({ ownerId, layerId: item.id })),
+      );
       dragRef.current = new ObjectDragGesture(start, {
+        cloneThreshold: 2 * worldPerPixel,
         beginTransaction: () => {
           useEditorStore.getState().pushHistory();
           if (baselineRef.current)
@@ -272,13 +251,17 @@ export function useWorldObjectSelection({
         cloneSelection: () => {
           const before = baselineRef.current;
           if (!before) return;
-          const refs = [...before.owners].flatMap(([ownerId, owner]) =>
-            owner.items.map((item) => ({ ownerId, layerId: item.id })),
-          );
+          // Alt may be pressed after several updates. Duplicate the original
+          // pose and apply the entire displacement only to the copy.
           const activeIds = refs
             .filter((ref) => ref.ownerId === before.ownerId)
             .map((ref) => ref.layerId);
           useEditorStore.setState({
+            frames: startState.frames,
+            rootLayers: startState.rootLayers,
+            rootAnimation: startState.rootAnimation,
+            layers: startState.layers,
+            animation: startState.animation,
             selectedLayerRefs: refs,
             selectedLayerIds: activeIds,
             selectedLayerId: activeIds.at(-1) ?? refs.at(-1)!.layerId,
@@ -286,24 +269,20 @@ export function useWorldObjectSelection({
           useEditorStore.getState().duplicateSelectedLayersOffset(0, 0, { recordHistory: false });
           baselineRef.current = {
             ...captureDragBaseline(useEditorStore.getState()),
-            offset: before.total,
-            total: before.total,
             historyEntry: before.historyEntry,
             marker: before.marker,
             cloned: true,
           };
         },
-        resolveTotalDelta: resolveDragTotal,
+        resolveTotalDelta: createSnapResolver(refs),
         applyDelta: (_delta, total) => {
           const baseline = baselineRef.current;
           if (!baseline) return;
           const state = useEditorStore.getState();
           const records = new Map<string, { layers: Layer[]; animation: AnimationState }>();
-          const delta = { x: total.x - baseline.offset.x, y: total.y - baseline.offset.y };
-          baseline.total = total;
           baseline.changed = false;
           for (const [ownerId, owner] of baseline.owners) {
-            const translated = applyWorldLayerTranslation(owner.layers, owner.items, delta);
+            const translated = applyWorldLayerTranslation(owner.layers, owner.items, total);
             const recorded = recordWorldTransformChange(
               owner.layers,
               translated,
@@ -342,20 +321,21 @@ export function useWorldObjectSelection({
           syncActiveOwner({ includeAnimation: true });
           const ownerIds = new Set(store.selectedLayerRefs.map((ref) => ref.ownerId));
           if (ownerIds.size > 1) {
+            const drop = planMixedDrop(store, hitArtboard);
+            if (!drop) store.cancelLastHistoryTransaction();
+            else if (drop.frames) useEditorStore.setState(drop);
             clearFeedback();
             return;
           }
-          if (
-            !canMoveLayerRootsBetweenOwners(store.layers, store.animation, store.selectedLayerIds)
-          ) {
-            clearFeedback();
-            return;
-          }
-          const targetFrameId = hitArtboard(result.end);
-          if (targetFrameId && targetFrameId !== store.selectedFrameId) {
-            store.moveSelectedLayersToFrame(targetFrameId, { recordHistory: false });
-          } else if (!targetFrameId && store.selectedFrameId !== PAGE_ROOT_ID) {
-            store.moveSelectedLayersToRoot({ recordHistory: false });
+          const target = hitArtboard(result.end) ?? PAGE_ROOT_ID;
+          if (target !== store.selectedFrameId) {
+            const moved =
+              target === PAGE_ROOT_ID
+                ? store.moveSelectedLayersToRoot({ recordHistory: false })
+                : store.moveSelectedLayersToFrame(target, { recordHistory: false });
+            // Never leave a rejected drop stranded beyond the source clip.
+            if (!moved && store.history.at(-1) === baseline.historyEntry)
+              store.cancelLastHistoryTransaction();
           }
           clearFeedback();
         },
@@ -373,7 +353,7 @@ export function useWorldObjectSelection({
         cancelled: clearFeedback,
       });
     },
-    [clearFeedback, hitArtboard, resolveDragTotal, syncActiveOwner],
+    [clearFeedback, hitArtboard, createSnapResolver, syncActiveOwner, worldPerPixel],
   );
 
   const updateDropPreview = useCallback(
@@ -400,7 +380,7 @@ export function useWorldObjectSelection({
           crossesOwner
             ? {
                 ownerId: sourceOwnerId!,
-                label: "Animated parent keeps this layer in its container",
+                label: "Animated parent or mask · move the group instead",
                 point,
               }
             : null,
@@ -443,7 +423,7 @@ export function useWorldObjectSelection({
         return false;
       }
       dragRef.current.update(point, modifiers);
-      updateDropPreview(point);
+      updateDropPreview(dragRef.current.position);
       return true;
     },
     [clearFeedback, updateDropPreview],

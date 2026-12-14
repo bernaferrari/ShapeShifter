@@ -183,6 +183,8 @@ export function EditorHelpDialog({
 }
 
 const EXPORT_COMMANDS: ReadonlyArray<[EditorExportType, string]> = [
+  ["compose", "Export Jetpack Compose (Kotlin)"],
+  ["flutter", "Export Flutter (Dart)"],
   ["avd", "Export Animated Vector Drawable"],
   ["vector", "Export Vector Drawable"],
   ["static", "Export SVG"],

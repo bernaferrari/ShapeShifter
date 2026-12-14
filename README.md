@@ -5,8 +5,8 @@
 <h1 align="center">Pathshift</h1>
 
 <p align="center">
-  <strong>Turn an SVG into an animated Android icon.</strong><br />
-  Draw paths, tweak curves, and export native Android resources in your browser. No account required.
+  <strong>Turn an SVG into an animated icon.</strong><br />
+  Draw paths and export animations for Jetpack Compose, Flutter, or Android XML. No account required.
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
   <a href="docs/development.md">Run locally</a>
 </p>
 
-![Pathshift editor halfway through a play-to-pause path morph, with layers, the timeline at 400 ms, and the property inspector](docs/pathshift-editor.jpg)
+![Pathshift editor during a play-to-pause path morph, with layers, the timeline at 160 ms, and the property inspector](docs/pathshift-editor.jpg)
 
 [Open Pathshift](https://shape-shifter-pi.vercel.app/) and press **Play** to watch
 the play button turn into a pause button. Drag the playhead back to see how
@@ -28,7 +28,7 @@ Want a deeper notch in the heart? Select **Shape** under **Heart icon** and
 click **SVG** in the inspector’s **Path** row. Each command has a tiny drawing
 that highlights the part of the heart it controls.
 
-![The SVG inspector on the right shows the first command’s Y value at 11. A dotted line on the heart shows how far the notch moved.](promo/Pathshift-svg-editor.png)
+![The SVG inspector on the right shows the first command’s Y value at 11. A dotted line on the heart shows how far the notch moved.](docs/pathshift-svg.png)
 
 Drag the first **Y** value from **7** to **11**. The notch follows your drag,
 and a dotted line marks where it started. One Undo takes it all the way back.
@@ -57,11 +57,22 @@ change the acceleration, then press **Play** to feel the difference.
 
 ## Exports
 
-Choose **Animated Vector** to download the Android drawable, animator, and
-interpolator resources together in a ZIP. The dialog previews the artwork
-and flags unsupported features before you download.
+Select the heart artboard and choose **Export → Jetpack Compose** or **Flutter**.
+You get one source file. The heart turns into a star when it first appears.
 
-![Export dialog with a blue heart preview, Animated Vector selected, and the 2.6 KB heart_icon-android.zip ready to download.](docs/pathshift-export.png)
+![Export dialog showing the blue heart and HeartIcon.kt ready to download, with Flutter directly below Jetpack Compose.](docs/pathshift-export.png)
+
+| Platform | Play once | Drive it from a gesture |
+| --- | --- | --- |
+| Jetpack Compose | `HeartIcon()` | `HeartIcon(progress = fraction)` |
+| Flutter | `const HeartIcon()` | `HeartIcon(progress: fraction)` |
+
+Move `fraction` from `0` to `1` to scrub the animation. In Kotlin, add your package
+declaration above the imports. You can also call `HeartIconVector(fraction)`
+to get an `ImageVector` for your own UI.
+
+<details>
+<summary>Android resources, SVG, project backups, and other formats</summary>
 
 | Format                           | What you get                                                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,6 +92,8 @@ Import SVG, VectorDrawable XML, project JSON, or related Android animation XML
 files together. Animation ZIP import supports the uncompressed archives
 produced by this editor.
 
+</details>
+
 See [supported features and limitations](docs/support.md) for format details.
 
 ## Your work stays in this browser
@@ -94,7 +107,8 @@ Download a **Pathshift project** file to back up your work or move it to another
 Local autosave is not cloud sync; clearing browser storage removes local saves.
 See the [project file guide](docs/project-file.md) for what a backup contains.
 
-## Useful controls
+<details>
+<summary>Keyboard shortcuts</summary>
 
 `Mod` means Command on macOS or Ctrl on Windows and Linux.
 
@@ -112,6 +126,8 @@ See the [project file guide](docs/project-file.md) for what a backup contains.
 | Fit all frames / selection | `Shift 1` / `Shift 2`                                      |
 | Show all shortcuts         | `?`                                                        |
 
+</details>
+
 ## Work with an agent
 
 Agents can inspect artwork, evaluate an animation pose, apply validated edits,
@@ -122,7 +138,19 @@ revision checks and gesture ownership protect work already in progress.
 native WebMCP support. See the [agent editing guide](docs/agent-editor.md) for
 available commands and examples.
 
----
+## Try the heart morph on your phone
+
+Pick **Shape** in **Layers**, then drag the playhead in **Design** to see the
+curves change. Switch to **Motion** to move the keyframes closer together
+and make the heart turn into a star faster.
+
+<p align="center">
+  <img src="docs/pathshift-mobile-layers.png" width="32%" alt="Layers panel with the heart selected" />
+  <img src="docs/pathshift-mobile-design.png" width="32%" alt="Design panel partway through the heart morph" />
+  <img src="docs/pathshift-mobile-motion.png" width="32%" alt="Motion panel at the last keyframe with the finished star" />
+</p>
+
+<p align="center"><a href="https://shape-shifter-pi.vercel.app/">Open Pathshift</a></p>
 
 ## License and credits
 

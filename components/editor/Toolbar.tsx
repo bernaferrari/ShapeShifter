@@ -99,7 +99,7 @@ export function Toolbar({
   return (
     <header
       aria-label="Editor toolbar"
-      className="relative grid h-11 shrink-0 max-sm:gap-0 max-sm:px-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-b bg-background px-2 text-foreground"
+      className="relative grid h-11 shrink-0 max-sm:gap-0 max-sm:px-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] border-b bg-background pl-2 pr-1.5 text-foreground"
     >
       <div className="flex min-w-0 items-center gap-1">
         <MainMenu

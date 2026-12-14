@@ -359,8 +359,6 @@ export function CanvasArea({
     frames,
     sceneOwners,
     selectedLayerRefs,
-    selectedLayerRefKeys,
-    selectionBounds: documentSelectionBounds,
     snapToGrid,
     snapStep: editSnap,
     worldPerPixel: worldPerPx,

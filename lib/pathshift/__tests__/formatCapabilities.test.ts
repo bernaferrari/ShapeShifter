@@ -5,7 +5,7 @@ import { compileAndroidArtboard } from "../androidCompiler";
 import { parsePath } from "../pathUtils";
 import type { AndroidArtboardInput } from "../androidCompiler";
 
-const FORMATS: ExportFormatId[] = ["vector", "avd", "svg", "lottie", "pdf"];
+const FORMATS: ExportFormatId[] = ["compose", "flutter", "vector", "avd", "svg", "lottie", "pdf"];
 
 const TRACK_CAPABILITIES: TrackCapability[] = [
   "pathData",
@@ -92,6 +92,8 @@ describe("format capability matrix", () => {
     const expected: Record<ExportFormatId, Partial<Record<TrackCapability, boolean>>> = {
       vector: allUnsupported,
       pdf: allUnsupported,
+      compose: {},
+      flutter: {},
       avd: {},
       svg: { ...allUnsupported, pathMorph: true },
       lottie: { trimPath: false },

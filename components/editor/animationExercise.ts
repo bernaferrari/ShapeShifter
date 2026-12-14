@@ -64,6 +64,6 @@ export const useAnimationExercise = create<ExerciseState>((set) => ({
 /** Only a completed download of the exercise's motion format counts as its export step. */
 export function recordExerciseExport(ownerId: string, kind: string) {
   const exercise = useAnimationExercise.getState();
-  if (exercise.ownerId === ownerId && ["avd", "lottie", "json"].includes(kind))
+  if (exercise.ownerId === ownerId && ["compose", "flutter", "avd", "lottie", "json"].includes(kind))
     useAnimationExercise.setState({ exported: true });
 }

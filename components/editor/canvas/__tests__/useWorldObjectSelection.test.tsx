@@ -6,7 +6,6 @@ import { createPathLayer, type CanvasFrame } from "@/lib/store/defaultWorkspace"
 import { snapshotHistoryEntry } from "@/lib/store/documentRuntime";
 import { parsePath, pathToString } from "@/lib/pathshift/pathUtils";
 import { evaluateAndroidScene } from "@/lib/pathshift/scene/evaluate";
-import { unionOwnedLayerBounds } from "@/lib/pathshift/scene/selection";
 import { PAGE_ROOT_ID } from "@/lib/pathshift/scene/owners";
 import type { AnimationState, Layer } from "@/lib/pathshift/types";
 import {
@@ -89,8 +88,6 @@ function Harness() {
     frames: state.frames,
     sceneOwners: owners,
     selectedLayerRefs: state.selectedLayerRefs,
-    selectedLayerRefKeys: keys,
-    selectionBounds: unionOwnedLayerBounds(owners, state.selectedLayerRefs),
     snapToGrid: false,
     snapStep: 0.5,
     worldPerPixel: 1,
@@ -182,6 +179,72 @@ afterEach(() => {
 });
 
 describe("evaluated world object dragging", () => {
+  it("does not snap a click or let a guide pull a Shift drag off axis", () => {
+    const path = { ...child, parentId: null, rotation: 0, translateY: 3 };
+    mount([frame("frame", 100, [path])], [path.id]);
+    const start = point();
+    const snap = { shift: true, alt: false, bypassSnap: false };
+    act(() => editing.startDrag(start));
+    act(() => editing.finishDrag(start, snap));
+    expect(useEditorStore.getState().history).toHaveLength(0);
+    act(() => editing.startDrag(start));
+    act(() => editing.finishDrag({ x: start.x + 30, y: start.y + 7 }, snap));
+    expect(evaluated().worldMatrix.f).toBeCloseTo(3);
+  });
+
+  it("preserves the original when Alt is pressed partway through a drag", () => {
+    mount([frame("frame", 100, [group, child])], [child.id]);
+    const start = point();
+    act(() => editing.startDrag(start));
+    act(() => editing.updateDrag({ x: start.x + 8, y: start.y }, modifiers));
+    act(() => editing.finishDrag({ x: start.x + 25, y: start.y }, { ...modifiers, alt: true }));
+    const state = useEditorStore.getState();
+    expect(point().x).toBeCloseTo(start.x);
+    expect(evaluated("frame", state.selectedLayerId).worldMatrix.e + 100).toBeCloseTo(start.x + 25);
+    expect(state.history).toHaveLength(1);
+  });
+
+  it("moves a mixed selection onto the page together and restores both owners on undo", () => {
+    const other = { ...child, id: "other-path", parentId: null };
+    mount([frame("frame", 100, [group, child]), frame("other", 700, [other])], [child.id]);
+    act(() =>
+      useEditorStore.getState().selectLayerRefs([
+        { ownerId: "other", layerId: other.id },
+        { ownerId: "frame", layerId: child.id },
+      ]),
+    );
+    const start = point();
+    act(() => editing.startDrag(start));
+    act(() => editing.finishDrag({ x: start.x, y: start.y + 600 }, modifiers));
+    const state = useEditorStore.getState();
+    expect(state.selectedLayerRefs.map((ref) => ref.ownerId)).toEqual([PAGE_ROOT_ID, PAGE_ROOT_ID]);
+    expect(state.rootLayers.filter((layer) => layer.type === "path")).toHaveLength(2);
+    act(() => state.undo());
+    expect(useEditorStore.getState().rootLayers).toHaveLength(0);
+  });
+
+  it("keeps absolute playhead time when dropping into a longer animation", () => {
+    mount(
+      [frame("frame", 100, [group, child]), frame("other", 700, [], { ...still, duration: 2000 })],
+      [child.id],
+      0.5,
+    );
+    const start = point();
+    act(() => editing.startDrag(start));
+    act(() => editing.finishDrag({ x: start.x + 600, y: start.y }, modifiers));
+    const state = useEditorStore.getState();
+    expect(state.progress * state.animation.duration).toBe(500);
+    expect(evaluated("other").worldMatrix.e + 700).toBeCloseTo(start.x + 600);
+  });
+
+  it("does not hit artwork through an overlapping opaque artboard", () => {
+    mount(
+      [frame("frame", 100, [{ ...child, parentId: null, rotation: 0 }]), frame("front", 100, [])],
+      [child.id],
+    );
+    expect(editing.hitLayerAtWorld({ x: 110, y: 58 })).toBeNull();
+  });
+
   it("follows a world pointer through rotated/scaled ancestors and commits one undo step", () => {
     mount([frame("frame", 100, [group, child])], [child.id]);
     const before = evaluated().worldMatrix;
@@ -442,7 +505,8 @@ describe("evaluated world object dragging", () => {
     expect(editing.dropPreview?.label).toContain("Animated parent");
     act(() => editing.finishDrag(end, modifiers));
     expect(useEditorStore.getState().selectedFrameId).toBe("frame");
-    expect(evaluated().worldMatrix.e).toBeCloseTo(before.e + 600);
+    expect(evaluated().worldMatrix.e).toBeCloseTo(before.e);
+    expect(useEditorStore.getState().history).toHaveLength(0);
     expect(useEditorStore.getState().frames[1]!.layers).toHaveLength(0);
   });
 

@@ -16,6 +16,7 @@ import {
   exportLottieDocumentWithDiagnostics,
   type LottieExportDiagnostic,
 } from "../pathshift/export/lottie";
+import { exportMobileCode } from "../pathshift/export/mobileCode";
 import { saveActiveFrame, saveActiveRoot } from "./workspaceState";
 import type { ExportOptions, StaticSvgDiagnostic } from "../pathshift/export/types";
 import { createZip } from "../pathshift/zip";
@@ -26,6 +27,8 @@ import { PAGE_ROOT_ID, useEditorStore } from "./editorStore";
 export type LiveExportKind =
   | "json"
   | "lottie"
+  | "compose"
+  | "flutter"
   | "avd"
   | "vector"
   | "svg"
@@ -41,6 +44,8 @@ export type LiveExportScope = "document" | "artboard" | "selected-layer";
 export const LIVE_EXPORT_SCOPE: Record<LiveExportKind, LiveExportScope> = {
   json: "document",
   lottie: "artboard",
+  compose: "artboard",
+  flutter: "artboard",
   avd: "artboard",
   vector: "artboard",
   static: "artboard",
@@ -239,6 +244,17 @@ export async function exportLiveDocument(
     staticDiagnostics: [] as StaticSvgDiagnostic[],
     formatDiagnostics: [] as Array<PdfExportDiagnostic | LottieExportDiagnostic>,
   };
+
+  if (kind === "compose" || kind === "flutter") {
+    const source = exportMobileCode(kind, {
+      name: live.selectedFrame?.name || live.vector.name,
+      layers: live.layers,
+      vector: live.vector,
+      animation: live.animation,
+      hiddenLayerIds: live.hiddenLayerIds,
+    });
+    return { ...empty, ...source, mimeType: "text/plain;charset=utf-8" };
+  }
 
   if (kind === "json") {
     return {

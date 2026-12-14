@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createLayerTreeModel } from "@/lib/pathshift/scene/layerHierarchy";
 import { snapValueToStep } from "@/lib/pathshift/camera";
 import {
   inverseAffine,
@@ -259,7 +260,17 @@ export function useWorldPointerRouter(options: WorldPointerRouterOptions) {
                 ];
             options.selectLayerRefs(next);
           } else {
-            if (!options.selectedLayerRefKeys.has(hitKey)) options.selectOwnedLayer(layerHit);
+            const selectedGroup =
+              layerHit.frameId === options.selectedFrameId &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              createLayerTreeModel(options.layers)
+                .ancestorsOf(layerHit.layerId)
+                .some((parent) =>
+                  options.selectedLayerRefKeys.has(`${layerHit.frameId}:${parent.id}`),
+                );
+            if (!selectedGroup && !options.selectedLayerRefKeys.has(hitKey))
+              options.selectOwnedLayer(layerHit);
             options.startObjectDrag(point);
           }
           capturePointer(options.svgRef.current, event.pointerId);

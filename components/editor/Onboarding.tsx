@@ -83,7 +83,7 @@ export function Onboarding({
       "Move the playhead to 500 ms.",
       "In Design, change X to 8. This adds a keyframe.",
       "Play your animation to see the icon move.",
-      "Export Animated Vector or Lottie, or save a Project file.",
+      "Export Compose, Flutter, Animated Vector, or Lottie, or save a project.",
       "You made an icon move. Keep editing your practice artboard.",
     ];
     return (

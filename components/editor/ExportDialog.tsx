@@ -187,6 +187,8 @@ export function ExportDialog({ children }: ExportDialogProps) {
     beta?: boolean;
     experimental?: boolean;
   }> = [
+    { key: "compose", label: "Jetpack Compose", hint: "Kotlin · KT" },
+    { key: "flutter", label: "Flutter", hint: "Dart" },
     { key: "avd", label: "Animated Vector", hint: "Android · ZIP" },
     { key: "lottie", label: "Lottie", hint: "JSON", beta: true },
     { key: "vector", label: "Vector Drawable", hint: "Android · XML" },
@@ -488,7 +490,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-t border-border px-3.5 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-2 border-t border-border pl-3.5 sm:pl-5 pr-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {capabilitySummary && capabilitySummary.notes.length > 0 ? (
             <Popover>
               <PopoverTrigger
@@ -573,6 +575,8 @@ function formatBytes(bytes: number) {
 }
 
 const formatIcons = {
+  compose: Code,
+  flutter: Braces,
   avd: Film,
   vector: Smartphone,
   lottie: Waypoints,

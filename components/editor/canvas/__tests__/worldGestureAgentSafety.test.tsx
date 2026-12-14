@@ -7,7 +7,6 @@ import { beginLiveGesture, endLiveGesture, ownsLiveGesture } from "@/lib/store/l
 import { snapshotHistoryEntry } from "@/lib/store/documentRuntime";
 import { createPathLayer, type CanvasFrame } from "@/lib/store/defaultWorkspace";
 import { parsePath } from "@/lib/pathshift/pathUtils";
-import { unionOwnedLayerBounds } from "@/lib/pathshift/scene/selection";
 import {
   renderEditorComponent,
   type RenderedEditorComponent,
@@ -70,8 +69,6 @@ function Harness() {
     frames: state.frames,
     sceneOwners: owners,
     selectedLayerRefs: state.selectedLayerRefs,
-    selectedLayerRefKeys: new Set(["frame:path"]),
-    selectionBounds: unionOwnedLayerBounds(owners, state.selectedLayerRefs),
     snapToGrid: false,
     snapStep: 0.5,
     worldPerPixel: 1,

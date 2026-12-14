@@ -55,6 +55,22 @@ Magnetic snapping targets nearby keyframes, the playhead, and timeline bounds wi
 
 The timeline's graph editor plots every numeric track of the selected layer as a value curve, each fit to its own height. Drag a keyframe up or down to change its value and sideways to retime it (hold Shift to keep one; Position and Scale keyframes move together), or drag a Bézier handle to reshape that segment's easing. Hold segments draw as steps. Color and path tracks have no numeric curve. Inserting a keyframe into accelerate–decelerate easing preserves the current pose but changes transition timing.
 
+## Jetpack Compose and Flutter
+
+Choose **Jetpack Compose** for a Kotlin composable and an `ImageVector` builder,
+or **Flutter** for a Dart widget backed by `CustomPainter`. Add the file to your
+app and import it. Flutter output uses `Color.from` and `withValues`. Both
+formats use the artboard’s intrinsic dimensions and viewport. Animated icons
+play once on first appearance. Supply a progress value between 0 and 1 to
+control playback yourself. Static artwork exports without a playback clock.
+
+Both formats support compatible path morphs, nested transforms, solid fills
+and strokes, opacity, trim, and named, custom cubic, and hold easing.
+Gradients, clip paths, dash arrays, Android tint, and overlapping segments
+on one property block source export. Arcs become cubic curves. Trim operates
+on the first contour. Group opacity is applied per path, which can change
+the appearance of overlapping translucent shapes.
+
 ## Interoperability exports
 
 These targets remain experimental. Read the export dialog’s diagnostics before using the output.

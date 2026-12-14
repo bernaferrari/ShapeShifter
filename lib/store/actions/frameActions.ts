@@ -75,6 +75,11 @@ function buildOwnerMoveState(
     layers: result.target.layers,
     vector: result.target.vector,
     animation: result.target.animation,
+    // Preserve the displayed pose when the destination has a longer timeline.
+    progress: Math.min(
+      1,
+      (state.progress * state.animation.duration) / result.target.animation.duration,
+    ),
     hiddenLayerIds: result.target.hiddenLayerIds,
     selectedLayerId: result.primaryId,
     selectedLayerIds: result.selectedIds,

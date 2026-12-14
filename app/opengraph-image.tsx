@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const alt =
-  "Pathshift — Android vector animation editor. Actual workspace showing a play-to-pause icon, editable path points, inspector, and animation timeline.";
+  "Pathshift — Vector animation editor. Actual workspace showing a play-to-pause icon, editable path points, inspector, and animation timeline.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 const icon = await readFile(join(process.cwd(), "public/icon.svg"), "base64");
@@ -39,7 +39,7 @@ export default function OpenGraphImage() {
             </span>
           </div>
           <div style={{ display: "flex", marginTop: 6, fontSize: 22, color: "#a6a9b0" }}>
-            Android vector animation, in your browser.
+            Animate vector icons in your browser.
           </div>
         </div>
         <div
@@ -51,8 +51,8 @@ export default function OpenGraphImage() {
             fontSize: 18,
           }}
         >
-          <span style={{ color: "#a6a9b0" }}>VectorDrawable</span>
-          <span style={{ color: "#55b4ff" }}>AnimatedVectorDrawable</span>
+          <span style={{ color: "#a6a9b0" }}>Jetpack Compose · Flutter</span>
+          <span style={{ color: "#55b4ff" }}>Android XML · SVG</span>
         </div>
       </div>
       <div

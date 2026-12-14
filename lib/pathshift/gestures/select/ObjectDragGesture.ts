@@ -16,6 +16,7 @@ export interface ObjectDragResult {
 }
 
 export interface ObjectDragCallbacks {
+  cloneThreshold?: number;
   /** Called exactly once before the first mutation, including Alt-clone. */
   beginTransaction: () => void;
   cloneSelection: () => void;
@@ -81,7 +82,11 @@ export class ObjectDragGesture {
       this.callbacks.beginTransaction();
       this.transactionStarted = true;
     }
-    if (modifiers.alt && !this.cloned && Math.hypot(total.x, total.y) > CLONE_THRESHOLD) {
+    if (
+      modifiers.alt &&
+      !this.cloned &&
+      Math.hypot(total.x, total.y) >= (this.callbacks.cloneThreshold ?? CLONE_THRESHOLD)
+    ) {
       this.callbacks.cloneSelection();
       this.cloned = true;
     }
@@ -93,7 +98,7 @@ export class ObjectDragGesture {
   }
 
   finish(point: Point): ObjectDragResult {
-    const result = this.result(point);
+    const result = this.result(this.moved ? this.position : point);
     if (!this.finished) {
       this.finished = true;
       if (this.moved) this.callbacks.commit(result);
@@ -112,6 +117,11 @@ export class ObjectDragGesture {
       this.callbacks.cancelled?.();
     }
     return result;
+  }
+
+  /** The grabbed point follows the actual snapped and axis-constrained motion. */
+  get position(): Point {
+    return { x: this.start.x + this.applied.x, y: this.start.y + this.applied.y };
   }
 
   get isMoved() {

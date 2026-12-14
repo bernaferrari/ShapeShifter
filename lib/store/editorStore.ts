@@ -233,14 +233,14 @@ export interface EditorState {
     | "css"
     | "lottie"
     | "vector"
+    | "compose"
+    | "flutter"
     | "avd"
     | "spritesheet"
     | "json"
     | "pdf"
     | "static";
-  setPreferredExportFormat: (
-    format: "svg" | "css" | "lottie" | "vector" | "avd" | "spritesheet" | "json" | "pdf" | "static",
-  ) => void;
+  setPreferredExportFormat: (format: EditorState["preferredExportFormat"]) => void;
 
   // Action Mode / Gestures (now using shared enums from Phase 1)
   toolMode: ToolMode;

@@ -8,9 +8,9 @@ import { Toaster } from "sonner";
 import type { Metadata, Viewport } from "next";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
 
-const title = "Pathshift — Android Vector Animation";
+const title = "Pathshift — Vector Animation for Compose and Flutter";
 const description =
-  "Create and animate Android vector icons in your browser. Draw paths, refine morphs and keyframes, and export native VectorDrawable and AnimatedVectorDrawable XML.";
+  "Turn SVGs into animated icons in your browser. Edit paths and keyframes, then export Jetpack Compose, Flutter, or Android vector resources.";
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL &&

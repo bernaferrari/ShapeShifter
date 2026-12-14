@@ -104,14 +104,14 @@ export function TimelineTrackLane({
   );
 }
 
-/** The needle sits beneath opaque key faces, never across their center. */
+/** Keep the needle above easing controls (3) and below keyframe diamonds (10). */
 export function TimelineContentPlayhead({ gutter, width }: { gutter: number; width: number }) {
   const progress = useEditorStore((state) => state.progress);
   return (
     <span
       aria-hidden
       data-timeline-lane-playhead
-      className="pointer-events-none absolute inset-y-0 z-0 w-px bg-primary"
+      className="pointer-events-none absolute inset-y-0 z-[4] w-px bg-primary"
       style={{ left: gutter + progress * width }}
     />
   );
