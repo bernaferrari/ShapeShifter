@@ -144,6 +144,10 @@ test("a tap or click still edits the exact coordinate", async ({ page }, info) =
   await y.fill("9");
   await y.press("Escape");
   await expect(y).toHaveValue("6.25");
+  await expect(y).not.toBeFocused();
+  await y.fill("7,5");
+  await y.press("ArrowUp");
+  await expect(y).toHaveValue("8.5");
 });
 
 test("SVG commands link the illustrated segment to its editable handles", async ({

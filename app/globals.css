@@ -265,6 +265,25 @@ body {
   bottom: auto;
 }
 
+/* On short landscape canvases the bottom-center palette covers the frame handles. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mobile-canvas-tools {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: 50%;
+    translate: 0 50%;
+  }
+  .mobile-canvas-tools [role="toolbar"] {
+    grid-template-columns: repeat(2, 44px);
+  }
+  .mobile-canvas-tools .mobile-drawing-tools {
+    width: fit-content;
+  }
+  .mobile-drawing-tools [role="toolbar"] {
+    flex-direction: column;
+    padding-inline: 0;
+  }
+}
+
 /* Motion preset previews (Inspector → Motion). */
 @keyframes motion-preview-spin {
   to {

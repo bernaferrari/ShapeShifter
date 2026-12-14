@@ -72,7 +72,7 @@ export function MobileCanvasTools() {
     <div
       className={cn(
         "rounded-lg bg-card p-1 [box-shadow:var(--elevation-floating)]",
-        activeDrawing ? "w-[min(320px,calc(100vw-24px))]" : "w-fit",
+        activeDrawing ? "mobile-drawing-tools w-[min(320px,calc(100vw-24px))]" : "w-fit",
       )}
     >
       {activeDrawing ? (

@@ -65,6 +65,12 @@ export function ExportDialog({ children }: ExportDialogProps) {
   const [format, setFormat] = useState(storedFormat);
   const changeOpen = (next: boolean) => {
     if (next) {
+      // Dimensions and demo timing belong to this opening and artboard only.
+      setOptions({});
+      setDimensions(null);
+      setShowDemos(false);
+      setGenerated(null);
+      setArtworkPreview(undefined);
       // Offer a usable download without changing the saved preference.
       setFormat(storedFormat === "avd" && !animation.blocks.length ? "vector" : storedFormat);
       setPreview({ ready: false, pending: true, messages: [] });
@@ -85,7 +91,6 @@ export function ExportDialog({ children }: ExportDialogProps) {
     width: String(options.width),
     height: String(options.height),
   };
-  const [dimensionsTouched, setDimensionsTouched] = useState(false);
   const hasDimensions = ["svg", "static", "pdf", "spritesheet"].includes(format);
   const validDimension = (value: string) =>
     /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 16384;
@@ -127,7 +132,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
     if (!open) return;
     let cancelled = false;
     setGenerated(null);
-    setPreview({ ready: false, pending: true, messages: ["Generating output preview…"] });
+    setPreview({ ready: false, pending: true, messages: [] });
     exportLiveDocument(format as LiveExportKind, options)
       .then((result) => {
         if (cancelled) return;
@@ -164,7 +169,6 @@ export function ExportDialog({ children }: ExportDialogProps) {
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setArtworkPreview(undefined);
     exportLiveDocument("static", options)
       .then((result) => {
         if (!cancelled && typeof result.content === "string")
@@ -326,7 +330,8 @@ export function ExportDialog({ children }: ExportDialogProps) {
               </div>
               <figcaption className="flex items-center gap-2 pt-3 text-[12px]">
                 <span title={generated?.filename} className="min-w-0 flex-1 truncate font-medium">
-                  {generated?.filename ?? "Preparing file…"}
+                  {generated?.filename ??
+                    (preview.pending ? "Preparing file…" : "Export unavailable")}
                 </span>
                 {outputSize != null && (
                   <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -383,7 +388,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
                     onChange: (strokeWidth) => setOptions({ ...overrides, strokeWidth }),
                   })}
                 {hasDimensions && (
-                  <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[88px_minmax(0,1fr)]">
                     <Label
                       htmlFor="export-width"
                       className="text-[12px] font-normal text-muted-foreground"
@@ -396,8 +401,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
                         label="Width"
                         prefix="W"
                         value={dimensions.width}
-                        invalid={dimensionsTouched && !validDimension(dimensions.width)}
-                        onBlur={() => setDimensionsTouched(true)}
+                        invalid={!validDimension(dimensions.width)}
                         onChange={(value) => {
                           setDimensions({ ...dimensions, width: value });
                           if (validDimension(value))
@@ -409,8 +413,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
                         label="Height"
                         prefix="H"
                         value={dimensions.height}
-                        invalid={dimensionsTouched && !validDimension(dimensions.height)}
-                        onBlur={() => setDimensionsTouched(true)}
+                        invalid={!validDimension(dimensions.height)}
                         onChange={(value) => {
                           setDimensions({ ...dimensions, height: value });
                           if (validDimension(value))
@@ -419,11 +422,6 @@ export function ExportDialog({ children }: ExportDialogProps) {
                       />
                     </div>
                   </div>
-                )}
-                {hasDimensions && dimensionsTouched && !dimensionsValid && (
-                  <p role="status" className="text-[12px] text-destructive">
-                    Use whole sizes between 1 and 16,384 px.
-                  </p>
                 )}
               </div>
             )}
@@ -453,7 +451,15 @@ export function ExportDialog({ children }: ExportDialogProps) {
         </div>
 
         <div className="flex items-center gap-2 border-t border-border pl-3.5 sm:pl-5 pr-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {capabilitySummary && capabilitySummary.notes.length > 0 ? (
+          {hasDimensions && !dimensionsValid ? (
+            <p
+              id="export-size-error"
+              role="status"
+              className="text-[12px] leading-snug text-destructive"
+            >
+              Use whole sizes between 1 and 16,384 px.
+            </p>
+          ) : capabilitySummary && capabilitySummary.notes.length > 0 ? (
             <Popover>
               <PopoverTrigger
                 render={
@@ -500,7 +506,6 @@ function SizeField({
   prefix,
   value,
   invalid,
-  onBlur,
   onChange,
 }: {
   id: string;
@@ -508,7 +513,6 @@ function SizeField({
   prefix: string;
   value: string;
   invalid: boolean;
-  onBlur: () => void;
   onChange: (value: string) => void;
 }) {
   return (
@@ -518,13 +522,14 @@ function SizeField({
       </span>
       <input
         id={id}
+        onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
         inputMode="numeric"
         aria-label={label}
         aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? "export-size-error" : undefined}
         value={value}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value.replace(/[^\d]/g, ""))}
-        className="h-7 pointer-coarse:h-11 w-full rounded-md border border-transparent bg-secondary pr-2 pl-6 text-[12px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
+        onChange={(event) => onChange(event.target.value)}
+        className="h-7 scroll-mb-9 pointer-coarse:h-11 w-full rounded-md border border-transparent bg-secondary pr-2 pl-6 text-[12px] tabular-nums outline-none hover:border-border focus:border-primary aria-invalid:border-destructive"
       />
     </label>
   );
@@ -595,7 +600,9 @@ function FormatOption({
         {item.label}
         <span className="sr-only"> {item.hint}</span>
       </span>
-      {selected && <Check aria-hidden className="pointer-events-none absolute right-2 top-2 size-3.5" />}
+      {selected && (
+        <Check aria-hidden className="pointer-events-none absolute right-2 top-2 size-3.5" />
+      )}
     </label>
   );
 }

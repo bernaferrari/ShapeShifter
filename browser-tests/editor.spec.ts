@@ -162,7 +162,9 @@ test("guided animation and exact mobile values survive panels, landscape, and a 
   }
   await page.getByRole("button", { name: "Preview motion", exact: true }).click();
   await expect(
-    page.getByText("Export Compose, Flutter, Animated Vector, or Lottie, or save a project.", { exact: false }),
+    page.getByText("Export Compose, Flutter, Animated Vector, or Lottie, or save a project.", {
+      exact: false,
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).first().click();
   await nativeProject(page);
@@ -243,10 +245,12 @@ test("export preview background changes without changing the selected file", asy
   const toggle = dialog.getByRole("button", { name: "Dark preview background" });
   const format = dialog.getByRole("radio", { name: "Lottie" });
   await expect(format).toHaveAccessibleName("Lottie JSON");
-  const compose = await dialog.getByRole("radio", { name: "Jetpack Compose" }).boundingBox();
-  const flutter = await dialog.getByRole("radio", { name: "Flutter" }).boundingBox();
-  expect(flutter!.y).toBeCloseTo(compose!.y);
-  expect(flutter!.x).toBeGreaterThan(compose!.x);
+  // Compare both tiles in one animation frame while the dialog opens.
+  const [compose, flutter] = await dialog
+    .getByRole("radio", { name: /Jetpack Compose|Flutter/ })
+    .evaluateAll((inputs) => inputs.map((input) => input.getBoundingClientRect().toJSON()));
+  expect(flutter.y).toBeCloseTo(compose.y);
+  expect(flutter.x).toBeGreaterThan(compose.x);
   await format.click();
   const filename = dialog.getByText(/\.json$/);
   await expect(filename).toBeVisible();
@@ -291,4 +295,30 @@ test("static artwork opens a usable export and explains how to add motion", asyn
   await dialog.getByRole("radio", { name: "Animated Vector" }).click();
   await expect(dialog.getByText(/Add motion to this artboard/)).toBeVisible();
   await expect(download).toBeDisabled();
+});
+
+test("dismissing export discards invalid size drafts without forgetting the format", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  const open = page.getByRole("button", { name: "Export", exact: true }).first();
+  await open.click();
+  const dialog = page.getByRole("dialog");
+  const svg = dialog.getByRole("radio", { name: "SVG Web" });
+  await svg.click();
+  const width = dialog.getByRole("textbox", { name: "Width" });
+  const download = dialog.getByRole("button", { name: "Export", exact: true });
+  await width.fill("12.5");
+  await expect(width).toHaveValue("12.5");
+  await expect(download).toBeDisabled();
+  await expect(dialog.getByText(/Use whole sizes/)).toBeInViewport();
+  await width.fill("");
+  await width.blur();
+  await expect(download).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect(svg).toBeChecked();
+  await expect(width).toHaveValue("24");
+  await expect(download).toBeEnabled();
 });

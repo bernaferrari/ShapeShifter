@@ -170,7 +170,9 @@ function CoordinateField({
           event.preventDefault();
           const step =
             (event.altKey ? 0.1 : event.shiftKey ? 10 : 1) * (event.key === "ArrowUp" ? 1 : -1);
-          const next = Number(((Number(draft ?? value) || 0) + step).toFixed(4));
+          const base = draft?.trim() ? Number(draft.replace(",", ".")) : value;
+          const next = Number((base + step).toFixed(4));
+          if (!Number.isFinite(next) || Math.abs(next) > 1e7) return;
           setDraft(String(next));
           onCommit(next);
         }

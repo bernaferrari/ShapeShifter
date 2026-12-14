@@ -225,7 +225,7 @@ export default function PathshiftEditor() {
         <div
           className={cn(
             "pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2",
-            !compact && "editor-desktop-only",
+            compact ? "mobile-canvas-tools" : "editor-desktop-only",
           )}
         >
           <div className="pointer-events-auto" onContextMenu={(event) => event.stopPropagation()}>

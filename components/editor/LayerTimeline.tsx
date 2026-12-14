@@ -50,6 +50,7 @@ import {
   timelineMajorStep,
   type TimelineTimeUnit,
 } from "./timeline/timelineScale";
+import { useCoarsePointer } from "./hooks/useCompactLayout";
 import { PanelHeader } from "./PanelHeader";
 import { TimelineInsertKeyframeButton } from "./timeline/TimelineInsertKeyframeButton";
 import { timelineTrackGutter } from "./timeline/timelineLayout";
@@ -70,7 +71,7 @@ const DEFAULT_LAYERS_W = 240;
 
 export function LayerTimeline({
   onCollapse,
-  layersWidth: LAYERS_W = DEFAULT_LAYERS_W,
+  layersWidth,
   compact = false,
 }: {
   onCollapse?: () => void;
@@ -78,8 +79,13 @@ export function LayerTimeline({
   layersWidth?: number;
   compact?: boolean;
 }) {
-  const HEADER_H = compact ? 44 : DEFAULT_HEADER_H;
-  const GUTTER = timelineTrackGutter(compact);
+  // A tablet keeps the desktop ruler but needs room for touch targets and
+  // the larger numeric fields used to avoid iOS input zoom.
+  const coarse = useCoarsePointer();
+  const touchRows = compact || coarse;
+  const LAYERS_W = layersWidth ?? (coarse ? 384 : DEFAULT_LAYERS_W);
+  const HEADER_H = touchRows ? 44 : DEFAULT_HEADER_H;
+  const GUTTER = timelineTrackGutter(touchRows);
   // Where time zero sits: past the name column and the lane's leading gutter.
   const TRACK_X = LAYERS_W + GUTTER;
   const frames = useEditorStore((state) => state.frames);
@@ -445,7 +451,7 @@ export function LayerTimeline({
         style={{ height: HEADER_H * (compact ? 2 : 1) }}
       >
         <PanelHeader
-          className="flex shrink-0 items-center gap-0.5 border-r border-border pl-1.5 pr-1"
+          className="flex shrink-0 items-center gap-0.5 border-r border-border pl-1.5 pr-1 pointer-coarse:[&_button]:size-11"
           actions={
             <>
               {!compact && (
@@ -655,7 +661,9 @@ export function LayerTimeline({
           <div
             className={cn(
               "flex items-center gap-[3px] rounded-md bg-secondary text-[11px] tabular-nums leading-none",
-              compact ? "h-9 min-w-0 px-1 [&>input]:h-11" : "h-6 shrink-0 px-1.5",
+              compact
+                ? "h-9 min-w-0 px-1 [&>input]:h-11"
+                : "h-6 min-w-0 px-1.5 pointer-coarse:h-9 pointer-coarse:[&>input]:h-11",
             )}
           >
             <TimelineCurrentTimeInput color={PLAYHEAD} unit={timeUnit} fps={fps} />
@@ -771,13 +779,16 @@ export function LayerTimeline({
                   ? animation.duration
                   : Math.min(animation.duration, index * rulerMajorStepMs);
                 const t = ms / Math.max(1, animation.duration);
-                // Drop end label when the last major already sits on duration (duplicate)
-                // or when the partial tail is too short to read.
-                const prevMs = atEnd ? (index - 1) * rulerMajorStepMs : -1;
+                // The last label extends left toward the preceding right-facing label.
+                const label = formatTimelineMark(ms, timeUnit, fps, rulerMajorStepMs);
+                const prevMs = (index - 1) * rulerMajorStepMs;
                 const showLabel =
                   !atEnd ||
-                  (animation.duration - prevMs > rulerMajorStepMs * 0.4 &&
-                    Math.abs(animation.duration - prevMs - rulerMajorStepMs) > 1);
+                  ((ms - prevMs) / Math.max(1, animation.duration)) * navigation.contentWidth >=
+                    (label.length +
+                      formatTimelineMark(prevMs, timeUnit, fps, rulerMajorStepMs).length) *
+                      7 +
+                      10;
                 return (
                   <div
                     key={`maj-${index}`}
@@ -795,7 +806,7 @@ export function LayerTimeline({
                           atEnd ? "-translate-x-full pr-0.5" : "left-0 pl-[3px]",
                         )}
                       >
-                        {formatTimelineMark(ms, timeUnit, fps, rulerMajorStepMs)}
+                        {label}
                       </span>
                     )}
                   </div>
@@ -916,7 +927,7 @@ export function LayerTimeline({
           <TimelineLayersPane
             rows={timelineRows}
             width={LAYERS_W}
-            compact={compact}
+            compact={touchRows}
             onToggleFrame={toggleFrameExpanded}
             onToggleGroup={toggleGroupExpanded}
             blocksForLayer={blocksForLayerInFrame}
@@ -933,7 +944,7 @@ export function LayerTimeline({
             <TimelineNavigationCancellation.Provider value={registerCancellation}>
               <TimelineTracksPane
                 rows={timelineRows}
-                compact={compact}
+                compact={touchRows}
                 blocksForLayer={blocksForLayerInFrame}
                 blocksForProperty={blocksForPropertyInFrame}
                 contentWidth={navigation.contentWidth}

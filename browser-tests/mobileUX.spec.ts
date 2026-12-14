@@ -350,3 +350,34 @@ test("every mobile panel uses one header row for its actions, grab handle, and c
     await expect(panel).toHaveCount(0);
   }
 });
+
+test("landscape tools clear the artboard and tablet transport clears the ruler", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "phone", "Touch layout");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  const tools = page.getByRole("toolbar", { name: "Canvas tools" });
+  await expect(tools).toBeVisible();
+  await expect
+    .poll(() =>
+      tools.evaluate((el) => {
+        const tool = el.getBoundingClientRect();
+        const frame = document.querySelector("[data-frame-background]")!.getBoundingClientRect();
+        return tool.right <= frame.left || tool.top >= frame.bottom;
+      }),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const ruler = page.getByRole("slider", { name: "Timeline playhead" });
+  await expect(ruler).toBeVisible();
+  const options = page.getByRole("button", { name: "Timeline options" });
+  await expect
+    .poll(async () => {
+      const box = (await options.boundingBox())!;
+      return box.x + box.width <= (await ruler.boundingBox())!.x;
+    })
+    .toBe(true);
+  await expect(ruler.getByText("1000 ms", { exact: true })).toBeVisible();
+});
