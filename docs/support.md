@@ -73,7 +73,7 @@ the appearance of overlapping translucent shapes.
 
 ## Interoperability exports
 
-These targets remain experimental. Read the export dialog’s diagnostics before using the output.
+Read the export dialog’s diagnostics before using the output.
 
 | Format                          | Supported behavior                                                                          | Limits                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

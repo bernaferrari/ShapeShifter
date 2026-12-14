@@ -180,30 +180,19 @@ export function ExportDialog({ children }: ExportDialogProps) {
     };
   }, [open, selectedFrameId, layers, animation, vector, frames, options]);
 
-  const formatOptions: Array<{
-    key: typeof format;
-    label: string;
-    hint: string;
-    beta?: boolean;
-    experimental?: boolean;
-  }> = [
-    { key: "compose", label: "Jetpack Compose", hint: "Kotlin · KT" },
-    { key: "flutter", label: "Flutter", hint: "Dart" },
-    { key: "avd", label: "Animated Vector", hint: "Android · ZIP" },
-    { key: "lottie", label: "Lottie", hint: "JSON", beta: true },
-    { key: "vector", label: "Vector Drawable", hint: "Android · XML" },
-    { key: "svg", label: "Morph SVG", hint: "Restyled endpoints", experimental: true },
-    { key: "static", label: "SVG", hint: "Web · Static" },
-    { key: "css", label: "Morph CSS", hint: "Endpoint geometry", experimental: true },
-    { key: "pdf", label: "PDF", hint: "Print", beta: true },
-    {
-      key: "spritesheet",
-      label: "Sprite sheet",
-      hint: "Endpoint frames",
-      experimental: true,
-    },
-    { key: "json", label: "Pathshift project", hint: "Editable JSON" },
-  ];
+  function formatOption(item: FormatItem) {
+    return (
+      <FormatOption
+        key={item.key}
+        item={item}
+        selected={format === item.key}
+        onSelect={() => {
+          setFormat(item.key);
+          setPreferredExportFormat(item.key);
+        }}
+      />
+    );
+  }
 
   const svgOutput =
     generated?.mimeType === "image/svg+xml" && typeof generated.content === "string"
@@ -260,7 +249,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger render={children as React.ReactElement} />
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(720px,calc(100%-2rem))]">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(680px,calc(100%-2rem))]">
         <DialogHeader className="flex-row items-baseline gap-3 border-b border-border px-4 py-4 pr-12 sm:pl-5">
           <DialogTitle className="text-[15px]">Export</DialogTitle>
           <DialogDescription className="min-w-0 truncate text-[12px]" title={scopeLabel}>
@@ -268,12 +257,12 @@ export function ExportDialog({ children }: ExportDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-0 grid-cols-1 items-start gap-3 overflow-y-auto overscroll-contain p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-5 sm:p-5">
+        <div className="grid min-h-0 grid-cols-1 items-start gap-3 overflow-y-auto overscroll-contain p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] sm:gap-5 sm:p-5">
           <div className="min-w-0 space-y-3">
             <figure className="min-w-0">
               <div
                 className={cn(
-                  "relative flex h-[clamp(6rem,18dvh,10rem)] items-center justify-center rounded-xl bg-[length:14px_14px] p-3 ring-1 ring-inset ring-border sm:h-[274px] sm:p-8",
+                  "relative flex h-[clamp(5rem,16dvh,9rem)] items-center justify-center rounded-xl bg-[length:14px_14px] p-3 ring-1 ring-inset ring-border sm:h-[264px] sm:p-8",
                   darkPreview
                     ? "bg-[#15171b] bg-[radial-gradient(#ffffff22_0.8px,transparent_1px)]"
                     : "bg-[#fafbfc] bg-[radial-gradient(#10182822_0.8px,transparent_1px)]",
@@ -357,50 +346,23 @@ export function ExportDialog({ children }: ExportDialogProps) {
             )}
           </div>
           <div className="min-w-0 space-y-3">
-            <div role="radiogroup" aria-label="Export format" className="space-y-2">
-              <div className="grid gap-0.5">
-                {formatOptions
-                  .filter((item) => !item.experimental)
-                  .map((item) => (
-                    <FormatOption
-                      key={item.key}
-                      item={item}
-                      selected={format === item.key}
-                      onSelect={() => {
-                        setFormat(item.key);
-                        setPreferredExportFormat(item.key);
-                      }}
-                    />
-                  ))}
-              </div>
+            <div role="radiogroup" aria-label="Export format" className="space-y-1">
+              <div className="grid grid-cols-2 gap-2">{formats.map(formatOption)}</div>
               <button
                 type="button"
                 aria-expanded={demosOpen}
                 onClick={() => setShowDemos(!demosOpen)}
                 disabled={demo}
-                className="flex w-full min-h-8 items-center gap-1 border-t border-border pt-2 pointer-coarse:min-h-11 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
+                aria-label="Experimental morph demos"
+                className="flex w-fit min-h-8 items-center gap-1 pointer-coarse:min-h-11 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
               >
                 <ChevronRight
                   className={cn("size-3.5 transition-transform", demosOpen && "rotate-90")}
                 />
-                Experimental morph demos
+                Morph demos
               </button>
               {demosOpen && (
-                <div className="grid gap-0.5">
-                  {formatOptions
-                    .filter((item) => item.experimental)
-                    .map((item) => (
-                      <FormatOption
-                        key={item.key}
-                        item={item}
-                        selected={format === item.key}
-                        onSelect={() => {
-                          setFormat(item.key);
-                          setPreferredExportFormat(item.key);
-                        }}
-                      />
-                    ))}
-                </div>
+                <div className="grid grid-cols-3 gap-1.5">{morphFormats.map(formatOption)}</div>
               )}
             </div>
 
@@ -574,35 +536,48 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const formatIcons = {
-  compose: Code,
-  flutter: Braces,
-  avd: Film,
-  vector: Smartphone,
-  lottie: Waypoints,
-  static: PenTool,
-  json: Layers,
-  pdf: FileText,
-  svg: Spline,
-  css: Code,
-  spritesheet: Braces,
-};
+interface FormatItem {
+  key: ReturnType<typeof useEditorStore.getState>["preferredExportFormat"];
+  label: string;
+  hint: string;
+  icon: typeof Code;
+}
+
+const formats: FormatItem[] = [
+  { key: "compose", label: "Jetpack Compose", hint: "Kotlin", icon: Code },
+  { key: "flutter", label: "Flutter", hint: "Dart", icon: Braces },
+  { key: "avd", label: "Animated Vector", hint: "Android · ZIP", icon: Film },
+  { key: "lottie", label: "Lottie", hint: "JSON", icon: Waypoints },
+  { key: "vector", label: "Vector Drawable", hint: "Android · XML", icon: Smartphone },
+  { key: "static", label: "SVG", hint: "Web · Static", icon: PenTool },
+  { key: "pdf", label: "PDF", hint: "Print", icon: FileText },
+  { key: "json", label: "Project", hint: "Editable Pathshift file", icon: Layers },
+];
+
+const morphFormats: FormatItem[] = [
+  { key: "svg", label: "Morph SVG", hint: "Restyled endpoints", icon: Spline },
+  { key: "css", label: "Morph CSS", hint: "Endpoint geometry", icon: Code },
+  { key: "spritesheet", label: "Sprite sheet", hint: "Endpoint frames", icon: Braces },
+];
 
 function FormatOption({
   item,
   selected,
   onSelect,
 }: {
-  item: { key: keyof typeof formatIcons; label: string; hint: string; beta?: boolean };
+  item: FormatItem;
   selected: boolean;
   onSelect: () => void;
 }) {
-  const Icon = formatIcons[item.key];
+  const Icon = item.icon;
   return (
     <label
+      title={item.hint}
       className={cn(
-        "relative flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-        selected ? "bg-primary/12 text-primary" : "hover:bg-accent",
+        "relative flex min-h-[clamp(50px,calc(6dvh+12px),60px)] sm:min-h-[60px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 sm:gap-1.5 rounded-lg px-1 py-1.5 sm:py-2 text-center text-xs font-medium ring-1 ring-inset transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+        selected
+          ? "bg-primary/10 text-primary ring-primary"
+          : "bg-foreground/[0.025] ring-border hover:bg-accent hover:ring-foreground/20",
       )}
     >
       <input
@@ -612,17 +587,15 @@ function FormatOption({
         onChange={onSelect}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
-      <Icon aria-hidden className={cn("size-4 shrink-0", !selected && "text-muted-foreground")} />
-      <span className="flex flex-1 flex-wrap items-center gap-x-1.5 text-[13px] font-medium">
+      <Icon
+        aria-hidden
+        className={cn("size-[18px] shrink-0", !selected && "text-muted-foreground")}
+      />
+      <span>
         {item.label}
-        {item.beta && (
-          <span className="rounded bg-foreground/5 px-1 text-[10px] text-muted-foreground">
-            Beta
-          </span>
-        )}
+        <span className="sr-only"> {item.hint}</span>
       </span>
-      <span className="text-right text-[11px] text-muted-foreground">{item.hint}</span>
-      <Check aria-hidden className={cn("size-4 shrink-0", !selected && "invisible")} />
+      {selected && <Check aria-hidden className="pointer-events-none absolute right-2 top-2 size-3.5" />}
     </label>
   );
 }

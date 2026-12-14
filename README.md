@@ -60,7 +60,7 @@ change the acceleration, then press **Play** to feel the difference.
 Select the heart artboard and choose **Export → Jetpack Compose** or **Flutter**.
 You get one source file. The heart turns into a star when it first appears.
 
-![Export dialog showing the blue heart and HeartIcon.kt ready to download, with Flutter directly below Jetpack Compose.](docs/pathshift-export.png)
+![Export dialog showing the blue heart and HeartIcon.kt ready to download, with Flutter beside Jetpack Compose.](docs/pathshift-export.png)
 
 | Platform | Play once | Drive it from a gesture |
 | --- | --- | --- |
@@ -80,8 +80,8 @@ to get an `ImageVector` for your own UI.
 | **AnimatedVectorDrawable · ZIP** | Supported animation bundled as drawable, animator, and interpolator resources, including custom and hold easing. Incompatible path morphs block export. |
 | **SVG**                          | Static vector artwork, including supported clipping and trim geometry.                                                                                  |
 | **Pathshift project · JSON**     | The editable document, artboards, layers, animation, and Android metadata. Reopen it to keep working.                                                   |
-| **Lottie · JSON**                | Experimental export of supported geometry, transforms, opacity, colors, and easing. Trim tracks are omitted.                                            |
-| **PDF**                          | Experimental static vector export; unsupported paint or transform details may be approximated.                                                          |
+| **Lottie · JSON**                | Exports geometry, transforms, opacity, colors, and easing. Trim tracks are omitted.                                            |
+| **PDF**                          | Static vector export. Some paint and transform details may be approximated.                                                                             |
 | **Experimental morph demos**     | Morph SVG, Morph CSS, or a sprite sheet: a From → To demonstration of the selected path, not the full artwork or timeline.                              |
 
 Static SVG, VectorDrawable, and PDF exports use the artwork’s **base pose**,

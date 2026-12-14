@@ -188,8 +188,8 @@ const EXPORT_COMMANDS: ReadonlyArray<[EditorExportType, string]> = [
   ["avd", "Export Animated Vector Drawable"],
   ["vector", "Export Vector Drawable"],
   ["static", "Export SVG"],
-  ["lottie", "Export Lottie (beta)"],
-  ["pdf", "Export PDF (beta)"],
+  ["lottie", "Export Lottie"],
+  ["pdf", "Export PDF"],
   ["json", "Save Pathshift project"],
   // Same names as the Export dialog's experimental morph demos.
   ["svg", "Export Morph SVG (experimental)"],

@@ -162,7 +162,7 @@ test("guided animation and exact mobile values survive panels, landscape, and a 
   }
   await page.getByRole("button", { name: "Preview motion", exact: true }).click();
   await expect(
-    page.getByText("Export Animated Vector or Lottie, or save a Project file.", { exact: false }),
+    page.getByText("Export Compose, Flutter, Animated Vector, or Lottie, or save a project.", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).first().click();
   await nativeProject(page);
@@ -242,6 +242,11 @@ test("export preview background changes without changing the selected file", asy
   const dialog = page.getByRole("dialog");
   const toggle = dialog.getByRole("button", { name: "Dark preview background" });
   const format = dialog.getByRole("radio", { name: "Lottie" });
+  await expect(format).toHaveAccessibleName("Lottie JSON");
+  const compose = await dialog.getByRole("radio", { name: "Jetpack Compose" }).boundingBox();
+  const flutter = await dialog.getByRole("radio", { name: "Flutter" }).boundingBox();
+  expect(flutter!.y).toBeCloseTo(compose!.y);
+  expect(flutter!.x).toBeGreaterThan(compose!.x);
   await format.click();
   const filename = dialog.getByText(/\.json$/);
   await expect(filename).toBeVisible();

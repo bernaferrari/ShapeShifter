@@ -2,7 +2,7 @@
 
 24-second film (render locally) · 1920 × 1080 · 60 fps · H.264 · stereo AAC
 
-The film uses Pathshift’s starter artwork, app icon, editor and export dialog. The opening and icon montage interpolate the paths in `lib/store/defaultWorkspace.ts`. The editor sequence uses 41 samples of a drag in the [SVG commands view](Pathshift-svg-editor.png) and 121 timeline positions from a fresh local browser context. The cursor is composited over actual editor and export captures. Lottie export is in beta. The score is synthesized locally.
+The film uses Pathshift’s starter artwork, app icon, editor and export dialog. The opening and icon montage interpolate the paths in `lib/store/defaultWorkspace.ts`. The editor sequence uses 41 samples of a drag in the [SVG commands view](Pathshift-svg-editor.png) and 121 timeline positions from a fresh local browser context. The cursor is composited over actual editor and export captures. The score is synthesized locally.
 
 ## Rebuild on macOS
 
