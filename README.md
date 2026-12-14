@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/pathshift-icon.png" alt="Pathshift pen tool drawing a Bézier path" width="160" height="160" />
+  <a href="https://path-shift.vercel.app/"><img src="docs/pathshift-icon.png" alt="Pathshift pen tool drawing a Bézier path" width="160" height="160" /></a>
 </p>
 
 <h1 align="center">Pathshift</h1>
@@ -10,17 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://shape-shifter-pi.vercel.app/">Open Pathshift</a> ·
-  <a href="#your-first-animation">Get started</a> ·
-  <a href="#exports">Exports</a> ·
-  <a href="docs/development.md">Run locally</a>
+  <a href="https://path-shift.vercel.app/"><strong>Open Pathshift →</strong></a>
 </p>
 
-![Pathshift editor during a play-to-pause path morph, with layers, the timeline at 160 ms, and the property inspector](docs/pathshift-editor.jpg)
+[![Pathshift editor during a play-to-pause path morph, with layers, the timeline at 160 ms, and the property inspector](docs/pathshift-editor.jpg)](https://path-shift.vercel.app/)
 
-[Open Pathshift](https://shape-shifter-pi.vercel.app/) and press **Play** to watch
-the play button turn into a pause button. Drag the playhead back to see how
-the two shapes fit together at any point in the morph.
+Press **Play** to watch the play button turn into a pause button. Drag the
+playhead back to see how the two shapes fit together at any point in the morph.
 
 ## Edit an SVG by sight
 
@@ -28,7 +24,7 @@ Want a deeper notch in the heart? Select **Shape** under **Heart icon** and
 click **SVG** in the inspector’s **Path** row. Each command has a tiny drawing
 that highlights the part of the heart it controls.
 
-![The SVG inspector on the right shows the first command’s Y value at 11. A dotted line on the heart shows how far the notch moved.](docs/pathshift-svg.png)
+[![The SVG inspector on the right shows the first command’s Y value at 11. A dotted line on the heart shows how far the notch moved.](docs/pathshift-svg.png)](https://path-shift.vercel.app/)
 
 Drag the first **Y** value from **7** to **11**. The notch follows your drag,
 and a dotted line marks where it started. One Undo takes it all the way back.
@@ -43,7 +39,7 @@ The exercise starts with an arrow on the canvas.
 2. Move the playhead to **1000 ms** and set **X** to **17**. Pathshift adds the next keyframe.
 3. Scrub back to **150 ms**. In **Timeline options (⋯)**, turn on **Show next keyframe**.
 
-![At 150 ms the purple arrow is just starting to move. A translucent arrow marks its destination at 1000 ms, with the X position curve below.](docs/pathshift-motion.png)
+[![At 150 ms the purple arrow is just starting to move. A translucent arrow marks its destination at 1000 ms, with the X position curve below.](docs/pathshift-motion.png)](https://path-shift.vercel.app/)
 
 The faint arrow shows where you’ll land. To change how quickly you get there,
 select the **X** track and open the **Graph editor**. Drag a curve handle to
@@ -60,7 +56,7 @@ change the acceleration, then press **Play** to feel the difference.
 Select the heart artboard and choose **Export → Jetpack Compose** or **Flutter**.
 You get one source file. The heart turns into a star when it first appears.
 
-![Export dialog showing the blue heart and HeartIcon.kt ready to download, with Flutter beside Jetpack Compose.](docs/pathshift-export.png)
+[![Export dialog showing the blue heart and HeartIcon.kt ready to download, with Flutter beside Jetpack Compose.](docs/pathshift-export.png)](https://path-shift.vercel.app/)
 
 | Platform | Play once | Drive it from a gesture |
 | --- | --- | --- |
@@ -106,6 +102,7 @@ newer work is overwritten.
 Download a **Pathshift project** file to back up your work or move it to another browser.
 Local autosave is not cloud sync; clearing browser storage removes local saves.
 See the [project file guide](docs/project-file.md) for what a backup contains.
+You can also [run Pathshift locally](docs/development.md).
 
 <details>
 <summary>Keyboard shortcuts</summary>
@@ -145,12 +142,12 @@ curves change. Switch to **Motion** to move the keyframes closer together
 and make the heart turn into a star faster.
 
 <p align="center">
-  <img src="docs/pathshift-mobile-layers.png" width="32%" alt="Layers panel with the heart selected" />
-  <img src="docs/pathshift-mobile-design.png" width="32%" alt="Design panel partway through the heart morph" />
-  <img src="docs/pathshift-mobile-motion.png" width="32%" alt="Motion panel at the last keyframe with the finished star" />
+  <a href="https://path-shift.vercel.app/"><img src="docs/pathshift-mobile-layers.png" width="32%" alt="Layers panel with the heart selected" /></a>
+  <a href="https://path-shift.vercel.app/"><img src="docs/pathshift-mobile-design.png" width="32%" alt="Design panel partway through the heart morph" /></a>
+  <a href="https://path-shift.vercel.app/"><img src="docs/pathshift-mobile-motion.png" width="32%" alt="Motion panel at the last keyframe with the finished star" /></a>
 </p>
 
-<p align="center"><a href="https://shape-shifter-pi.vercel.app/">Open Pathshift</a></p>
+<p align="center"><a href="https://path-shift.vercel.app/">Open Pathshift</a></p>
 
 ## License and credits
 
