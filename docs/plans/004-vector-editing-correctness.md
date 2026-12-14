@@ -2,7 +2,7 @@
 
 > **Executor instructions**: Route all edits through matrices from the evaluated
 > scene. Do not add Figma-only vector-network concepts. Stop on a STOP condition
-> and update Plan 004 in `plans/README.md` when done.
+> and update Plan 004 in `docs/plans/README.md` when done.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- components/editor/canvas lib/pathshift/scene lib/pathshift/gestures lib/pathshift/path`
 

@@ -96,7 +96,9 @@ export function createVectorPathActions(
       if (structuralLockIssue(state.layers, [layer.id], false)) return false;
       const source = state.editingSide === "from" ? layer.from : (layer.to ?? layer.from);
       if (!source.subPaths[subPathIndex]?.commands[commandIndex]?.points[pointIndex]) return false;
-      state.beginHistoryGesture();
+      // A coordinate drag owns one history entry across all of its samples.
+      const standalone = !state.historyGestureActive;
+      if (standalone) state.beginHistoryGesture();
       try {
         state.ensurePathKeyframeAtPlayhead();
         const current = get();
@@ -110,7 +112,7 @@ export function createVectorPathActions(
         );
         return true;
       } finally {
-        get().endHistoryGesture();
+        if (standalone) get().endHistoryGesture();
       }
     },
     changeSelectedPathCommand: (subPathIndex, commandIndex, type) =>

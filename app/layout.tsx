@@ -23,7 +23,18 @@ export const metadata: Metadata = {
   title,
   description,
   ...(siteUrl && { alternates: { canonical: "/" } }),
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=pathshift", type: "image/x-icon" },
+      { url: "/pathshift.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon.svg?v=pathshift", sizes: "any", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico?v=pathshift",
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+  },
   openGraph: {
+    ...(siteUrl && { url: "/" }),
+    locale: "en_US",
     title,
     description,
     siteName: "Pathshift",

@@ -2,7 +2,7 @@
 
 > **Executor instructions**: Implement a single pure scene evaluator and migrate
 > consumers incrementally. Do not patch each canvas independently. Stop on a STOP
-> condition and update Plan 003 in `plans/README.md` when complete.
+> condition and update Plan 003 in `docs/plans/README.md` when complete.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- lib/pathshift/scene components/editor/canvas components/editor/PathCanvas.tsx lib/pathshift/androidCompiler.ts`
 

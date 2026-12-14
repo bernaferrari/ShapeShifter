@@ -5,6 +5,7 @@ import { useTimelineViewSettings } from "./timeline/timelineViewSettings";
 import { formatTimelineTime } from "./timeline/timelineScale";
 
 import React from "react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -281,15 +282,15 @@ export function Inspector() {
     }
   };
 
-  const [isCommandsFocused, setIsCommandsFocused] = React.useState(false);
+  const [pathView, setPathView] = React.useState<"points" | "svg" | null>(null);
   const [showPathData, setShowPathData] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isCommandsFocused) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsCommandsFocused(false);
+    if (!pathView) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPathView(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isCommandsFocused]);
+  }, [pathView]);
 
   /* ---- nothing selected: document-level properties ---- */
   if (selectionKind === "none" || (selectionKind === "layer" && !currentLayer)) {
@@ -334,8 +335,9 @@ export function Inspector() {
 
   if (!currentLayer) return null;
 
-  const commandsList = (extraClass?: string) => (
+  const commandsList = (extraClass?: string, svg = false) => (
     <PathCommandsList
+      svg={svg}
       ownerId={selectedFrameId}
       layerId={selectedLayerId}
       side={editingSide}
@@ -389,7 +391,7 @@ export function Inspector() {
   );
 
   /* ---- dedicated full-height command focus mode ---- */
-  if (isCommandsFocused) {
+  if (pathView) {
     return (
       <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
         <PanelHeader
@@ -399,7 +401,7 @@ export function Inspector() {
               size="icon-sm"
               variant="ghost"
               className="text-muted-foreground hover:text-foreground"
-              onClick={() => setIsCommandsFocused(false)}
+              onClick={() => setPathView(null)}
               aria-label="Exit focus (Esc)"
             >
               <Minimize2 className="size-4" />
@@ -407,11 +409,34 @@ export function Inspector() {
           }
         >
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold">Path points</div>
+            <div className="text-[12px] font-semibold">Path editor</div>
             <div className="truncate text-[11px] text-muted-foreground">{currentLayer.name}</div>
           </div>
         </PanelHeader>
-        <div className="min-h-0 flex-1 overflow-hidden p-2">{commandsList("h-full")}</div>
+        <Tabs defaultValue={pathView} className="min-h-0 flex-1 p-2">
+          <TabsList aria-label="Path view" className="w-full shrink-0 pointer-coarse:min-h-12">
+            <TabsTrigger className="text-xs" value="points">
+              Points
+            </TabsTrigger>
+            <TabsTrigger className="text-xs" value="svg">
+              SVG commands
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="points" className="flex min-h-0 flex-col">
+            <p className="px-1 pb-1 text-[11px] text-muted-foreground">
+              Drag a value to adjust it.{" "}
+              <span className="pointer-coarse:hidden">Click to type.</span>
+              <span className="hidden pointer-coarse:inline">Tap to type.</span>
+            </p>
+            {commandsList()}
+          </TabsContent>
+          <TabsContent value="svg" className="flex min-h-0 flex-col">
+            <p className="px-1 pb-1 text-[11px] text-muted-foreground">
+              Select a command to edit its points.
+            </p>
+            {commandsList(undefined, true)}
+          </TabsContent>
+        </Tabs>
       </div>
     );
   }
@@ -621,10 +646,20 @@ export function Inspector() {
             action={
               <>
                 <Button
+                  size="xs"
+                  variant="ghost"
+                  className="text-[11px] text-muted-foreground pointer-coarse:min-h-11"
+                  onClick={() => setPathView("svg")}
+                  aria-label="Open SVG commands"
+                  title="Explore SVG commands"
+                >
+                  SVG
+                </Button>
+                <Button
                   size="icon-xs"
                   variant="ghost"
                   className="text-muted-foreground hover:text-foreground"
-                  onClick={() => setIsCommandsFocused(true)}
+                  onClick={() => setPathView("points")}
                   aria-label="Focus path points"
                   title="Expand path points"
                 >

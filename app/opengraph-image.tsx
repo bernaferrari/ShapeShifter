@@ -6,7 +6,7 @@ export const alt =
   "Pathshift — Android vector animation editor. Actual workspace showing a play-to-pause icon, editable path points, inspector, and animation timeline.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-const icon = await readFile(join(process.cwd(), "app/icon.svg"), "base64");
+const icon = await readFile(join(process.cwd(), "public/icon.svg"), "base64");
 const editor = await readFile(join(process.cwd(), "docs/pathshift-social-editor.jpg"), "base64");
 
 export default function OpenGraphImage() {

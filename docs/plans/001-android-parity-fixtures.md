@@ -3,7 +3,7 @@
 > **Executor instructions**: Follow this plan step by step. Run every verification
 > command before moving on. Do not change production behavior in this plan. If a
 > STOP condition occurs, stop and report instead of improvising. When complete,
-> update Plan 001 in `plans/README.md`.
+> update Plan 001 in `docs/plans/README.md`.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- lib/pathshift/__tests__ components/editor/__tests__ package.json`
 

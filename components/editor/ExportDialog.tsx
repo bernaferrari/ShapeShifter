@@ -13,7 +13,24 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Check, ChevronRight, Download, Info, Loader2, TriangleAlert } from "lucide-react";
+import {
+  Braces,
+  Check,
+  FileText,
+  Film,
+  Layers,
+  PenTool,
+  Smartphone,
+  Spline,
+  SunMoon,
+  Waypoints,
+  Code,
+  ChevronRight,
+  Download,
+  Info,
+  Loader2,
+  TriangleAlert,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { downloadExport } from "./project/useProjectExport";
 import { toast } from "sonner";
@@ -104,6 +121,7 @@ export function ExportDialog({ children }: ExportDialogProps) {
   });
   const [generated, setGenerated] = useState<LiveExportResult | null>(null);
   const [artworkPreview, setArtworkPreview] = useState<string | null>();
+  const [darkPreview, setDarkPreview] = useState(false);
   const [showDemos, setShowDemos] = useState(false);
   React.useEffect(() => {
     if (!open) return;
@@ -170,11 +188,11 @@ export function ExportDialog({ children }: ExportDialogProps) {
     experimental?: boolean;
   }> = [
     { key: "avd", label: "Animated Vector", hint: "Android · ZIP" },
+    { key: "lottie", label: "Lottie", hint: "JSON", beta: true },
     { key: "vector", label: "Vector Drawable", hint: "Android · XML" },
     { key: "svg", label: "Morph SVG", hint: "Restyled endpoints", experimental: true },
     { key: "static", label: "SVG", hint: "Web · Static" },
     { key: "css", label: "Morph CSS", hint: "Endpoint geometry", experimental: true },
-    { key: "lottie", label: "Lottie", hint: "JSON", beta: true },
     { key: "pdf", label: "PDF", hint: "Print", beta: true },
     {
       key: "spritesheet",
@@ -240,108 +258,107 @@ export function ExportDialog({ children }: ExportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger render={children as React.ReactElement} />
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[520px]">
-        <DialogHeader className="gap-0.5 pl-3.5 pr-12 pt-4 pb-3 sm:pl-5">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(720px,calc(100%-2rem))]">
+        <DialogHeader className="flex-row items-baseline gap-3 border-b border-border px-4 py-4 pr-12 sm:pl-5">
           <DialogTitle className="text-[15px]">Export</DialogTitle>
-          <DialogDescription className="truncate text-[12px]" title={scopeLabel}>
+          <DialogDescription className="min-w-0 truncate text-[12px]" title={scopeLabel}>
             {scopeLabel}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 pb-3 sm:space-y-4 sm:px-5 sm:pb-4">
-          <figure className="overflow-hidden rounded-xl bg-secondary/60 ring-1 ring-border">
-            <div className="flex h-[clamp(5rem,15dvh,8rem)] sm:h-[clamp(6rem,20dvh,10rem)] items-center justify-center bg-white bg-[conic-gradient(#ececec_25%,transparent_0_50%,#ececec_0_75%,transparent_0)] bg-[length:16px_16px] p-4">
-              {demo && svgOutput && format === "svg" ? (
-                <iframe
-                  title="Generated morph demo preview"
-                  sandbox="allow-scripts"
-                  src={svgOutput}
-                  className="size-full rounded-md"
-                />
-              ) : demo && svgOutput ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={svgOutput}
-                  alt="Generated SVG output"
-                  className="size-full object-contain"
-                />
-              ) : demo && generated && typeof generated.content === "string" ? (
-                <pre
-                  aria-label="Generated export output"
-                  className="size-full overflow-auto rounded-md bg-background/80 p-2 text-[11px]"
-                >
-                  {generated.content.slice(0, 6000)}
-                </pre>
-              ) : artworkPreview && !demo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={artworkPreview}
-                  alt={`Preview of ${selectedFrame?.name || vector.name}`}
-                  className="size-full object-contain drop-shadow-sm"
-                />
-              ) : (demo && !preview.pending) || (!demo && artworkPreview === null) ? (
-                <span className="rounded-md bg-background px-3 py-1 text-xs">
-                  Preview unavailable
-                </span>
-              ) : (
-                <Loader2
-                  aria-label="Loading preview"
-                  className="size-4 animate-spin text-neutral-700"
-                />
-              )}
-            </div>
-            <figcaption className="flex items-center gap-2 border-t border-border px-3 py-2 text-[12px]">
-              <span title={generated?.filename} className="min-w-0 flex-1 truncate font-medium">
-                {generated?.filename ?? "Preparing file…"}
-              </span>
-              {outputSize != null && (
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {formatBytes(outputSize)}
-                </span>
-              )}
-            </figcaption>
-          </figure>
-          {demo && (
-            <p className="rounded-lg bg-secondary p-3 text-[12px] leading-relaxed text-muted-foreground">
-              Experimental morph demo. Uses this path’s From → To geometry, with separate styling
-              and timing. It does not export authored fills, transforms, masks, or timeline motion.
-              {format === "svg" &&
-                " Includes a dark background, ghost endpoints, a colored outline, and demo easing."}
-            </p>
-          )}
-
-          <div role="radiogroup" aria-label="Export format" className="space-y-2">
-            <div className="grid grid-cols-2 gap-1.5">
-              {formatOptions
-                .filter((item) => !item.experimental)
-                .map((item) => (
-                  <FormatOption
-                    key={item.key}
-                    item={item}
-                    selected={format === item.key}
-                    onSelect={() => {
-                      setFormat(item.key);
-                      setPreferredExportFormat(item.key);
-                    }}
+        <div className="grid min-h-0 grid-cols-1 items-start gap-3 overflow-y-auto overscroll-contain p-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-5 sm:p-5">
+          <div className="min-w-0 space-y-3">
+            <figure className="min-w-0">
+              <div
+                className={cn(
+                  "relative flex h-[clamp(6rem,18dvh,10rem)] items-center justify-center rounded-xl bg-[length:14px_14px] p-3 ring-1 ring-inset ring-border sm:h-[274px] sm:p-8",
+                  darkPreview
+                    ? "bg-[#15171b] bg-[radial-gradient(#ffffff22_0.8px,transparent_1px)]"
+                    : "bg-[#fafbfc] bg-[radial-gradient(#10182822_0.8px,transparent_1px)]",
+                )}
+              >
+                {!demo && (
+                  <button
+                    type="button"
+                    aria-label="Dark preview background"
+                    aria-pressed={darkPreview}
+                    title="Toggle preview background"
+                    onClick={() => setDarkPreview((value) => !value)}
+                    className={cn(
+                      "absolute right-2 bottom-2 z-10 grid size-8 place-items-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11",
+                      darkPreview
+                        ? "bg-white/10 text-white hover:bg-white/20"
+                        : "bg-black/5 text-neutral-700 hover:bg-black/10",
+                    )}
+                  >
+                    <SunMoon className="size-4" />
+                  </button>
+                )}
+                {demo && svgOutput && format === "svg" ? (
+                  <iframe
+                    title="Generated morph demo preview"
+                    sandbox="allow-scripts"
+                    src={svgOutput}
+                    className="size-full rounded-md"
                   />
-                ))}
-            </div>
-            <button
-              type="button"
-              aria-expanded={demosOpen}
-              onClick={() => setShowDemos(!demosOpen)}
-              disabled={demo}
-              className="flex min-h-8 items-center gap-1 py-1 pointer-coarse:min-h-11 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
-            >
-              <ChevronRight
-                className={cn("size-3.5 transition-transform", demosOpen && "rotate-90")}
-              />
-              Experimental morph demos
-            </button>
-            {demosOpen && (
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                ) : demo && svgOutput ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={svgOutput}
+                    alt="Generated SVG output"
+                    className="size-full object-contain"
+                  />
+                ) : demo && generated && typeof generated.content === "string" ? (
+                  <pre
+                    aria-label="Generated export output"
+                    className="size-full overflow-auto rounded-md bg-background/80 p-2 text-[11px]"
+                  >
+                    {generated.content.slice(0, 6000)}
+                  </pre>
+                ) : artworkPreview && !demo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={artworkPreview}
+                    alt={`Preview of ${selectedFrame?.name || vector.name}`}
+                    className="size-full object-contain drop-shadow-sm"
+                  />
+                ) : (demo && !preview.pending) || (!demo && artworkPreview === null) ? (
+                  <span className="rounded-md bg-background px-3 py-1 text-xs">
+                    Preview unavailable
+                  </span>
+                ) : (
+                  <Loader2
+                    aria-label="Loading preview"
+                    className="size-4 animate-spin text-neutral-700"
+                  />
+                )}
+              </div>
+              <figcaption className="flex items-center gap-2 pt-3 text-[12px]">
+                <span title={generated?.filename} className="min-w-0 flex-1 truncate font-medium">
+                  {generated?.filename ?? "Preparing file…"}
+                </span>
+                {outputSize != null && (
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {formatBytes(outputSize)}
+                  </span>
+                )}
+              </figcaption>
+            </figure>
+            {demo && (
+              <p className="rounded-lg bg-secondary p-3 text-[12px] leading-relaxed text-muted-foreground">
+                Experimental morph demo. Uses this path’s From → To geometry, with separate styling
+                and timing. It does not export authored fills, transforms, masks, or timeline
+                motion.
+                {format === "svg" &&
+                  " Includes a dark background, ghost endpoints, a colored outline, and demo easing."}
+              </p>
+            )}
+          </div>
+          <div className="min-w-0 space-y-3">
+            <div role="radiogroup" aria-label="Export format" className="space-y-2">
+              <div className="grid gap-0.5">
                 {formatOptions
-                  .filter((item) => item.experimental)
+                  .filter((item) => !item.experimental)
                   .map((item) => (
                     <FormatOption
                       key={item.key}
@@ -354,76 +371,104 @@ export function ExportDialog({ children }: ExportDialogProps) {
                     />
                   ))}
               </div>
-            )}
-          </div>
-
-          {hasOptions && (
-            <div className="space-y-3">
-              {["svg", "css", "spritesheet"].includes(format) &&
-                sliderRow("Duration", options.duration, "s", {
-                  min: 0.4,
-                  max: 4,
-                  ariaLabel: "Export duration in seconds",
-                  onChange: (duration) => setOptions({ ...overrides, duration }),
-                })}
-              {["svg", "spritesheet"].includes(format) &&
-                sliderRow("Stroke width", options.strokeWidth, "px", {
-                  min: 0.5,
-                  max: 8,
-                  ariaLabel: "Export stroke width",
-                  onChange: (strokeWidth) => setOptions({ ...overrides, strokeWidth }),
-                })}
-              {hasDimensions && (
-                <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3">
-                  <Label
-                    htmlFor="export-width"
-                    className="text-[12px] font-normal text-muted-foreground"
-                  >
-                    Size
-                  </Label>
-                  <div className="flex items-center gap-1.5">
-                    <SizeField
-                      id="export-width"
-                      label="Width"
-                      prefix="W"
-                      value={dimensions.width}
-                      invalid={dimensionsTouched && !validDimension(dimensions.width)}
-                      onBlur={() => setDimensionsTouched(true)}
-                      onChange={(value) => {
-                        setDimensions({ ...dimensions, width: value });
-                        if (validDimension(value))
-                          setOptions({ ...overrides, width: Number(value) });
-                      }}
-                    />
-                    <SizeField
-                      id="export-height"
-                      label="Height"
-                      prefix="H"
-                      value={dimensions.height}
-                      invalid={dimensionsTouched && !validDimension(dimensions.height)}
-                      onBlur={() => setDimensionsTouched(true)}
-                      onChange={(value) => {
-                        setDimensions({ ...dimensions, height: value });
-                        if (validDimension(value))
-                          setOptions({ ...overrides, height: Number(value) });
-                      }}
-                    />
-                  </div>
+              <button
+                type="button"
+                aria-expanded={demosOpen}
+                onClick={() => setShowDemos(!demosOpen)}
+                disabled={demo}
+                className="flex w-full min-h-8 items-center gap-1 border-t border-border pt-2 pointer-coarse:min-h-11 text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none"
+              >
+                <ChevronRight
+                  className={cn("size-3.5 transition-transform", demosOpen && "rotate-90")}
+                />
+                Experimental morph demos
+              </button>
+              {demosOpen && (
+                <div className="grid gap-0.5">
+                  {formatOptions
+                    .filter((item) => item.experimental)
+                    .map((item) => (
+                      <FormatOption
+                        key={item.key}
+                        item={item}
+                        selected={format === item.key}
+                        onSelect={() => {
+                          setFormat(item.key);
+                          setPreferredExportFormat(item.key);
+                        }}
+                      />
+                    ))}
                 </div>
               )}
-              {hasDimensions && dimensionsTouched && !dimensionsValid && (
-                <p role="status" className="text-[12px] text-destructive">
-                  Use whole sizes between 1 and 16,384 px.
-                </p>
-              )}
             </div>
-          )}
 
+            {hasOptions && (
+              <div className="space-y-3">
+                {["svg", "css", "spritesheet"].includes(format) &&
+                  sliderRow("Duration", options.duration, "s", {
+                    min: 0.4,
+                    max: 4,
+                    ariaLabel: "Export duration in seconds",
+                    onChange: (duration) => setOptions({ ...overrides, duration }),
+                  })}
+                {["svg", "spritesheet"].includes(format) &&
+                  sliderRow("Stroke width", options.strokeWidth, "px", {
+                    min: 0.5,
+                    max: 8,
+                    ariaLabel: "Export stroke width",
+                    onChange: (strokeWidth) => setOptions({ ...overrides, strokeWidth }),
+                  })}
+                {hasDimensions && (
+                  <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3">
+                    <Label
+                      htmlFor="export-width"
+                      className="text-[12px] font-normal text-muted-foreground"
+                    >
+                      Size
+                    </Label>
+                    <div className="flex items-center gap-1.5">
+                      <SizeField
+                        id="export-width"
+                        label="Width"
+                        prefix="W"
+                        value={dimensions.width}
+                        invalid={dimensionsTouched && !validDimension(dimensions.width)}
+                        onBlur={() => setDimensionsTouched(true)}
+                        onChange={(value) => {
+                          setDimensions({ ...dimensions, width: value });
+                          if (validDimension(value))
+                            setOptions({ ...overrides, width: Number(value) });
+                        }}
+                      />
+                      <SizeField
+                        id="export-height"
+                        label="Height"
+                        prefix="H"
+                        value={dimensions.height}
+                        invalid={dimensionsTouched && !validDimension(dimensions.height)}
+                        onBlur={() => setDimensionsTouched(true)}
+                        onChange={(value) => {
+                          setDimensions({ ...dimensions, height: value });
+                          if (validDimension(value))
+                            setOptions({ ...overrides, height: Number(value) });
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {hasDimensions && dimensionsTouched && !dimensionsValid && (
+                  <p role="status" className="text-[12px] text-destructive">
+                    Use whole sizes between 1 and 16,384 px.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
           {preview.messages.length > 0 && (
             <ul
               role="status"
               className={cn(
-                "space-y-1 rounded-lg px-3 py-2 text-[12px] leading-snug",
+                "sm:col-span-2 space-y-1 rounded-lg px-3 py-2 text-[12px] leading-snug",
                 !preview.ready && !preview.pending
                   ? "bg-destructive/10 text-destructive"
                   : preview.warning
@@ -527,22 +572,33 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const formatIcons = {
+  avd: Film,
+  vector: Smartphone,
+  lottie: Waypoints,
+  static: PenTool,
+  json: Layers,
+  pdf: FileText,
+  svg: Spline,
+  css: Code,
+  spritesheet: Braces,
+};
+
 function FormatOption({
   item,
   selected,
   onSelect,
 }: {
-  item: { label: string; hint: string; beta?: boolean };
+  item: { key: keyof typeof formatIcons; label: string; hint: string; beta?: boolean };
   selected: boolean;
   onSelect: () => void;
 }) {
+  const Icon = formatIcons[item.key];
   return (
     <label
       className={cn(
-        "relative flex min-w-0 cursor-pointer flex-col justify-center rounded-lg px-2.5 py-2 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-popover sm:px-3",
-        selected
-          ? "bg-primary/10 shadow-[inset_0_0_0_1.5px_var(--primary)]"
-          : "shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
+        "relative flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+        selected ? "bg-primary/12 text-primary" : "hover:bg-accent",
       )}
     >
       <input
@@ -552,18 +608,17 @@ function FormatOption({
         onChange={onSelect}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
-      <span className="flex w-full items-center gap-1 text-xs leading-tight font-medium">
-        <span>{item.label}</span>
+      <Icon aria-hidden className={cn("size-4 shrink-0", !selected && "text-muted-foreground")} />
+      <span className="flex flex-1 flex-wrap items-center gap-x-1.5 text-[13px] font-medium">
+        {item.label}
         {item.beta && (
-          <span className="rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
+          <span className="rounded bg-foreground/5 px-1 text-[10px] text-muted-foreground">
             Beta
           </span>
         )}
-        {selected && (
-          <Check aria-hidden className="ml-auto hidden size-4 shrink-0 text-primary sm:block" />
-        )}
       </span>
-      <span className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{item.hint}</span>
+      <span className="text-right text-[11px] text-muted-foreground">{item.hint}</span>
+      <Check aria-hidden className={cn("size-4 shrink-0", !selected && "invisible")} />
     </label>
   );
 }

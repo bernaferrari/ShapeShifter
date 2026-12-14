@@ -2,7 +2,7 @@
 
 > **Executor instructions**: Follow each step and verification gate. This is a
 > staged migration, not permission to rewrite the whole store. Stop when a STOP
-> condition occurs. Update Plan 002 in `plans/README.md` when done.
+> condition occurs. Update Plan 002 in `docs/plans/README.md` when done.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- lib/pathshift/types.ts lib/pathshift/documentModel.ts lib/pathshift/export/projectJson.ts components/editor/project/useProjectImport.ts lib/store`
 

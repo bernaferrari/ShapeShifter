@@ -2,7 +2,7 @@
 
 > **Executor instructions**: This is the Android release gate. Prefer blocking
 > diagnostics over silent approximation. Stop on a STOP condition and update Plan
-> 006 in `plans/README.md` when done.
+> 006 in `docs/plans/README.md` when done.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- lib/pathshift/import/androidVectorDrawable.ts lib/pathshift/androidCompiler.ts lib/pathshift/export/android.ts components/editor/ExportDialog.tsx components/editor/project/useProjectImport.ts`
 

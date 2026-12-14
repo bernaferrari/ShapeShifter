@@ -7,7 +7,7 @@ export type PathHighlight = {
   side: "from" | "to";
   source: "canvas" | "list";
 } & (
-  | { kind: "point"; point: PointAddress }
+  | { kind: "point"; point: PointAddress; scrub?: { axis: "x" | "y"; start: number } }
   | { kind: "edge"; subPathIndex: number; commandIndex: number }
 );
 

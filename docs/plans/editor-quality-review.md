@@ -50,7 +50,7 @@ PDF fixes cover graphics-state separation, clipping, transparency, trim paths, f
 
 ## Agent editing
 
-Seven native WebMCP tools expose inspection, scene evaluation, atomic edits, selection, Undo, Redo, and export. File → Agent tools exposes the same local interface when WebMCP is unavailable. See [the agent guide](../docs/agent-editor.md).
+Seven native WebMCP tools expose inspection, scene evaluation, atomic edits, selection, Undo, Redo, and export. File → Agent tools exposes the same local interface when WebMCP is unavailable. See [the agent guide](../agent-editor.md).
 
 Commands require explicit owner-qualified IDs and an expected revision. Complete batches validate before writing and remain one Undo step. Invalid, missing, locked, stale, or unsupported targets reject safely. Playback/live gestures block competing edits. Inspection returns detached data; export preserves selection, playhead, history, and revision.
 

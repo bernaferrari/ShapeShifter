@@ -111,3 +111,72 @@ test("point selection reveals curve controls on touch and keyboard", async ({ pa
   );
   await page.screenshot({ path: `/tmp/pathshift-point-ui-${info.project.name}.png` });
 });
+
+test("dragging a coordinate previews the axis and undoes as one edit", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Mouse drag");
+  const x = page.getByRole("textbox", { name: "Point 1 X", exact: true });
+  const start = Number(await x.inputValue());
+  const box = (await x.boundingBox())!;
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 42, cy, { steps: 10 });
+  await expect(x).toHaveValue(String(start - 4.2));
+  await expect(page.locator("[data-scrub-guide]")).toBeVisible();
+  await expect(page.locator("[data-path-point-label]")).toContainText("Point 1 · X");
+  await page.mouse.up();
+  await expect(page.locator("[data-scrub-guide]")).toHaveCount(0);
+  await page.locator("#editor-canvas").focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(x).toHaveValue(String(start));
+});
+
+test("a tap or click still edits the exact coordinate", async ({ page }, info) => {
+  const y = page.getByRole("textbox", { name: "Point 1 Y", exact: true });
+  if (info.project.name === "phone") await y.tap();
+  else await y.click();
+  await expect(y).toBeFocused();
+  await y.fill("6.25");
+  await y.press("Enter");
+  await expect(y).toHaveValue("6.25");
+  await y.focus();
+  await y.fill("9");
+  await y.press("Escape");
+  await expect(y).toHaveValue("6.25");
+});
+
+test("SVG commands link the illustrated segment to its editable handles", async ({
+  page,
+}, info) => {
+  await page.getByRole("tab", { name: "SVG commands" }).click();
+  const curve = page.locator('[data-svg-command="0:1"]');
+  const command = curve.getByRole("button", { name: /Command 2, cubic curve to/ });
+  if (info.project.name === "desktop") {
+    await command.hover();
+    await expect(page.locator("[data-path-point-label]")).toHaveText("Points 1 → 2");
+    await expect(page.locator("[data-curve-guide]")).toHaveCount(2);
+  }
+  await command.click();
+  const before = await curve.locator("code").innerText();
+  const thumbnail = curve.locator("svg path");
+  const previous = await thumbnail.getAttribute("d");
+  const field = curve.getByRole("textbox", { name: "Command 2 outgoing X" });
+  await field.fill("11.5");
+  await field.press("Enter");
+  await expect(curve.locator("code")).toContainText("11.5");
+  await expect(thumbnail).not.toHaveAttribute("d", previous!);
+  if (info.project.name === "desktop") {
+    await page.locator('#editor-canvas [data-path-address="0:1:1"]').hover();
+    await expect(curve).toHaveAttribute("data-hovered", "true");
+  }
+  await page.getByRole("tab", { name: "Points", exact: true }).click();
+  await page.getByRole("button", { name: "Select point 1", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Point 1 outgoing X" })).toHaveValue("11.5");
+  if (info.project.name === "desktop") {
+    await page.locator("#editor-canvas").focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.getByRole("tab", { name: "SVG commands" }).click();
+    await expect(curve.locator("code")).toHaveText(before);
+  }
+});

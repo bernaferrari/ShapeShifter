@@ -235,6 +235,24 @@ test("native clipboard paste imports SVG before the internal layer clipboard", a
   );
 });
 
+test("export preview background changes without changing the selected file", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dismiss onboarding" }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const toggle = dialog.getByRole("button", { name: "Dark preview background" });
+  const format = dialog.getByRole("radio", { name: "Lottie" });
+  await format.click();
+  const filename = dialog.getByText(/\.json$/);
+  await expect(filename).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(format).toBeChecked();
+  await expect(filename).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("quick actions and export formats work with the keyboard", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Wide toolbar");
   await page.goto("/");
@@ -247,6 +265,10 @@ test("quick actions and export formats work with the keyboard", async ({ page },
   const animated = dialog.getByRole("radio", { name: "Animated Vector" });
   await animated.focus();
   await animated.press("ArrowRight");
+  const lottie = dialog.getByRole("radio", { name: "Lottie" });
+  await expect(lottie).toBeChecked();
+  await expect(dialog.getByText(/\.json$/)).toBeVisible();
+  await lottie.press("ArrowDown");
   await expect(dialog.getByRole("radio", { name: "Vector Drawable" })).toBeChecked();
   await expect(dialog.getByText(/_vector\.xml$/)).toBeVisible();
   await expect(dialog.getByText(/API 21/)).toHaveCount(0);

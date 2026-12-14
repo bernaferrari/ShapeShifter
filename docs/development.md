@@ -5,8 +5,8 @@ Pathshift uses Node.js 24.x and pnpm 12.25.1. The application and internal modul
 ## Start the editor
 
 ```bash
-git clone https://github.com/bernaferrari/ShapeShifter.git
-cd ShapeShifter
+git clone https://github.com/bernaferrari/PathShift.git
+cd PathShift
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -62,13 +62,13 @@ The suite uses up to four workers. On machines with limited memory, run `pnpm te
 | [`lib/pathshift/export/`](../lib/pathshift/export/)                       | Project, Lottie, and PDF exporters.                                        |
 | [`lib/store/`](../lib/store/)                                             | Editor state, document transactions, history, and local recovery.          |
 | [`lib/agent/`](../lib/agent/)                                             | Validated agent commands and WebMCP registration.                          |
-| [`plans/`](../plans/)                                                     | Implementation plans, acceptance criteria, and review evidence.            |
+| [`plans/`](./plans/)                                                     | Implementation plans, acceptance criteria, and review evidence.            |
 
 ### Contributing
 
 Keep the canvas, selection, hit testing, persistence, and exports consistent for the same document. Geometry and animation changes should include regression coverage for the behavior they affect. Test cancellation and Undo as well as the successful edit; document target-specific approximations instead of silently discarding unsupported data.
 
-The [editor quality review](../plans/editor-quality-review.md) records production-browser acceptance checks, regression results, screenshots, and remaining limits. Include a reproducible asset or project file when reporting an import, morph, or export issue.
+The [editor quality review](./plans/editor-quality-review.md) records production-browser acceptance checks, regression results, screenshots, and remaining limits. Include a reproducible asset or project file when reporting an import, morph, or export issue.
 
 ## Android resource validation
 

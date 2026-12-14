@@ -75,4 +75,4 @@ Autosave and up to 20 retained checkpoints are browser-local. Save failures expo
 
 Seven WebMCP tools are registered where browser support is available. **Agent tools** in the main menu provides inspection and atomic batch editing otherwise. Agent writes use explicit IDs and expected revisions; locked targets, stale revisions, playback, and active gestures reject competing edits. See [the agent guide](agent-editor.md).
 
-Cloud sync, multiplayer editing, a document library, typography, reusable components, and layout constraints are outside the current scope. See [the quality review](../plans/editor-quality-review.md) for acceptance evidence and more detailed limits.
+Cloud sync, multiplayer editing, a document library, typography, reusable components, and layout constraints are outside the current scope. See [the quality review](./plans/editor-quality-review.md) for acceptance evidence and more detailed limits.

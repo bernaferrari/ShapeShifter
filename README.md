@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://shape-shifter-pi.vercel.app/">Open Pathshift</a> ·
   <a href="#your-first-animation">Get started</a> ·
   <a href="#exports">Exports</a> ·
   <a href="docs/development.md">Run locally</a>
@@ -44,6 +45,22 @@ or API key required.
 - **Keep editing anywhere.** Use the full workspace on desktop or switch
   between Layers, Design, and Motion panels on smaller screens. Pan and pinch
   to zoom the canvas with touch gestures.
+
+### Edit a path by number
+
+Select a path and click **SVG** in the inspector’s **Path** row. Each command
+shows a miniature of your artwork with its segment highlighted. Select a
+curve to edit its handles and endpoint. Switch to **Points** to see the same
+geometry organized by anchor.
+
+Expand **Path** for inline editing. Drag an X or Y value left
+or right to move the corresponding point or curve handle. A dotted line on
+the canvas shows where the point started. Hold **Alt** (Option on Mac) before
+dragging for finer control, or **Shift** for larger steps. Undo reverses the
+entire drag.
+
+Click or tap a value to enter an exact coordinate. Press **Enter** to apply it
+or **Esc** to discard the draft. Select a point to reveal its curve handles.
 
 ## Your first animation
 

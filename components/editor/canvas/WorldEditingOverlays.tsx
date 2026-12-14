@@ -544,7 +544,26 @@ export function WorldVectorNetwork({
             segment.commandIndex === active.commandIndex,
         )
       : null;
-  const pointLabel = presentation?.label ?? edge?.label;
+  // The inspector and canvas share the same resolved segment, including reflected tangents.
+  const traced =
+    selectedEdge ??
+    (address &&
+      segments.find(
+        (segment) =>
+          segment.subPathIndex === address.subPathIndex &&
+          segment.commandIndex === address.commandIndex,
+      ));
+  const handles =
+    traced && (traced.command.type === "C" || traced.command.type === "Q")
+      ? [traced.command.points[0], traced.command.points.at(-2)!]
+      : [];
+  const scrub = active?.kind === "point" ? active.scrub : undefined;
+  const startPoint =
+    scrub && labelPoint ? toWorld({ ...labelPoint, [scrub.axis]: scrub.start }) : null;
+  const pointLabel =
+    scrub && labelPoint && presentation
+      ? `${presentation.label} · ${scrub.axis.toUpperCase()} ${Number(labelPoint[scrub.axis].toFixed(2))}`
+      : (presentation?.label ?? edge?.label);
   const label =
     pointLabel && path.subPaths.length > 1
       ? `${pointLabel} · Shape ${address?.subPathIndex != null ? address.subPathIndex + 1 : active?.kind === "edge" ? active.subPathIndex + 1 : 1}`
@@ -554,6 +573,11 @@ export function WorldVectorNetwork({
     : selectedEdge
       ? toWorld(selectedEdge.midpoint)
       : null;
+  // Keep the callout clear of the handles and endpoints on the highlighted curve.
+  const calloutY =
+    traced && selectedEdge
+      ? Math.min(...[traced.start, traced.end, ...handles].map((point) => toWorld(point).y))
+      : (labelPosition?.y ?? 0);
   const labelWidth = label ? (label.length * 6 + 16) * worldPerPixel : 0;
   const labelOrigin = labelPosition
     ? {
@@ -567,9 +591,9 @@ export function WorldVectorNetwork({
         y: Math.max(
           viewport.y + 4 * worldPerPixel,
           Math.min(
-            labelPosition.y - 29 * worldPerPixel < viewport.y + 4 * worldPerPixel
+            calloutY - 29 * worldPerPixel < viewport.y + 4 * worldPerPixel
               ? labelPosition.y + 9 * worldPerPixel
-              : labelPosition.y - 29 * worldPerPixel,
+              : calloutY - 29 * worldPerPixel,
             viewport.y + viewport.h - 26 * worldPerPixel,
           ),
         ),
@@ -597,11 +621,57 @@ export function WorldVectorNetwork({
           vectorEffect="non-scaling-stroke"
         />
       )}
+      {traced &&
+        handles.map((handle, index) => {
+          const origin = toWorld(index === 0 ? traced.start : traced.end);
+          const tip = toWorld(handle);
+          return (
+            <g key={index} data-curve-guide="" pointerEvents="none">
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={tip.x}
+                y2={tip.y}
+                stroke="white"
+                strokeWidth={3 * worldPerPixel}
+                strokeOpacity={0.85}
+              />
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={tip.x}
+                y2={tip.y}
+                stroke="var(--primary)"
+                strokeWidth={1.5 * worldPerPixel}
+                strokeDasharray={`${4 * worldPerPixel} ${3 * worldPerPixel}`}
+              />
+              <circle
+                cx={tip.x}
+                cy={tip.y}
+                r={3 * worldPerPixel}
+                fill="white"
+                stroke="var(--primary)"
+                strokeWidth={1.5 * worldPerPixel}
+              />
+            </g>
+          );
+        })}
       {segments.map((segment) => {
         const focused = selectedEdge === segment;
         if (!interactive && !focused) return null;
         return (
           <g key={`edge-${segment.subPathIndex}-${segment.commandIndex}`}>
+            {focused && (
+              <path
+                d={segment.d}
+                transform={transform}
+                fill="none"
+                stroke="white"
+                strokeWidth={6}
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
             {focused && (
               <path
                 d={segment.d}
@@ -726,6 +796,25 @@ export function WorldVectorNetwork({
             );
           }),
         ),
+      )}
+      {startPoint && labelPosition && (
+        <g data-scrub-guide="" stroke="var(--primary)" strokeWidth={1.5 * worldPerPixel}>
+          <line
+            x1={startPoint.x}
+            y1={startPoint.y}
+            x2={labelPosition.x}
+            y2={labelPosition.y}
+            strokeDasharray={`${3 * worldPerPixel} ${3 * worldPerPixel}`}
+          />
+          <circle cx={startPoint.x} cy={startPoint.y} r={3 * worldPerPixel} fill="var(--popover)" />
+          <circle
+            cx={labelPosition.x}
+            cy={labelPosition.y}
+            r={9 * worldPerPixel}
+            fill="var(--primary)"
+            fillOpacity={0.15}
+          />
+        </g>
       )}
       {label && labelOrigin && (
         <g data-path-point-label="true" transform={`translate(${labelOrigin.x} ${labelOrigin.y})`}>

@@ -2,7 +2,7 @@
 
 > **Executor instructions**: Treat Android-supported properties as the complete
 > product contract. Implement shared evaluation first, UI second. Stop on a STOP
-> condition and update Plan 005 in `plans/README.md` when done.
+> condition and update Plan 005 in `docs/plans/README.md` when done.
 >
 > **Drift check**: `git diff --stat 3268b817..HEAD -- lib/pathshift/playheadResolve.ts lib/pathshift/interpolators.ts lib/pathshift/types.ts components/editor/timeline components/editor/hooks/useEditorPlayback.ts`
 
