@@ -3,12 +3,22 @@ import { exportStaticSVGWithDiagnostics } from "../pathshift/exporter";
 import { exportPDFWithDiagnostics } from "../pathshift/export/pdf";
 import { exportLottieDocumentWithDiagnostics } from "../pathshift/export/lottie";
 import { compileAndroidArtboard } from "../pathshift/androidCompiler";
-import { createAndroidExportZip } from "../store/exportDocument";
+import { createAndroidExportZip } from "../pathshift/export/androidZip";
+import { exportMobileCode } from "../pathshift/export/mobileCode";
 import { PAGE_ROOT_ID } from "../pathshift/scene/owners";
 import type { EditorDocument } from "../pathshift/types";
 import { AgentCommandError } from "./commands";
 
-export const AGENT_EXPORT_FORMATS = ["json", "static", "vector", "avd", "lottie", "pdf"] as const;
+export const AGENT_EXPORT_FORMATS = [
+  "json",
+  "static",
+  "vector",
+  "avd",
+  "lottie",
+  "pdf",
+  "compose",
+  "flutter",
+] as const;
 export type AgentExportFormat = (typeof AGENT_EXPORT_FORMATS)[number];
 export interface AgentExportRequest {
   ownerId: string;
@@ -54,7 +64,7 @@ export function exportAgentSnapshot(
       : snapshot.frames.find((frame) => frame.id === request.ownerId);
   if (!owner)
     throw new AgentCommandError("OWNER_NOT_FOUND", `Owner ${request.ownerId} does not exist.`);
-  const filename = (owner.name || owner.vector.name || "export")
+  let filename = (owner.name || owner.vector.name || "export")
     .replace(/[^\w.-]+/g, "-")
     .toLowerCase();
   const viewport = {
@@ -66,6 +76,24 @@ export function exportAgentSnapshot(
   let extension: string;
   let diagnostics: ExportDiagnostic[] = [];
   switch (request.format) {
+    case "compose":
+    case "flutter": {
+      extension = request.format === "compose" ? ".kt" : ".dart";
+      mimeType = "text/plain";
+      try {
+        const source = exportMobileCode(request.format, owner);
+        filename = source.filename.slice(0, -extension.length);
+        content = source.content;
+      } catch (error) {
+        content = "";
+        diagnostics.push({
+          severity: "error",
+          code: "MOBILE_EXPORT_FAILED",
+          message: error instanceof Error ? error.message : "Cannot generate mobile code.",
+        });
+      }
+      break;
+    }
     case "json":
       content = JSON.stringify(
         {
@@ -142,7 +170,7 @@ export function exportAgentSnapshot(
     artwork:
       request.format === "json"
         ? "authored-document"
-        : ["avd", "lottie"].includes(request.format)
+        : ["avd", "lottie", "compose", "flutter"].includes(request.format)
           ? "timeline"
           : "base",
     ready,

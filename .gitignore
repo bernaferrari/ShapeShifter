@@ -39,3 +39,6 @@ next-env.d.ts
 
 /playwright-report/
 /test-results/
+/cli/dist/
+/cli/node_modules/
+/cli/dist-package/

@@ -1,0 +1,13 @@
+# Pathshift
+
+> A local-first vector animation editor and command-line toolkit. Turn SVGs into editable projects and mobile source code.
+
+- [Setup and examples](/docs/agents)
+- [Full agent instructions](/llms-full.txt)
+- [Installable skill](/skills/pathshift/SKILL.md)
+- [Project JSON Schema](/schemas/project.json)
+- [Command manifest](/schemas/commands.json)
+- [Editable examples](/examples)
+- [Editor](/)
+
+Use pathshift_inspect in WebMCP for the open tab. In standalone MCP, pathshift_inspect reads a file and pathshift_live_inspect reads a paired tab.

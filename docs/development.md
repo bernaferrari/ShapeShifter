@@ -91,3 +91,9 @@ pnpm test:browser
 The browser suite covers drawing, grouping, animation, duplication, undo, save/reload, downloads, morph previews, and the guided exercise on desktop Chromium and phone WebKit.
 
 [Back to Pathshift](../README.md)
+
+## Agent tooling
+
+Run `pnpm test:cli` for CLI, SDK and MCP integration tests. After a production build with the app serving on port 3077, run `pnpm --filter @pathshift/cli run test:live` to pair a disposable Chromium tab with the real stdio server. Set PATHSHIFT_PREVIEW_URL for another local port.
+
+Run `pnpm --filter @pathshift/cli run resources` after changing project types, CLI contracts, the agent guides or the skill. This refreshes both JSON schemas and llms-full.txt. Run `pnpm --filter @pathshift/cli run examples` to regenerate the downloadable projects and their previews. Regeneration creates new document IDs.

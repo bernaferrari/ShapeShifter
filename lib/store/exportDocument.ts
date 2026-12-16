@@ -19,7 +19,8 @@ import {
 import { exportMobileCode } from "../pathshift/export/mobileCode";
 import { saveActiveFrame, saveActiveRoot } from "./workspaceState";
 import type { ExportOptions, StaticSvgDiagnostic } from "../pathshift/export/types";
-import { createZip } from "../pathshift/zip";
+import { createAndroidExportZip } from "../pathshift/export/androidZip";
+export { createAndroidExportZip };
 import type { EditorDocument, Layer } from "../pathshift/types";
 import { vectorFromPageMetadata } from "../pathshift/vectorSpace";
 import { PAGE_ROOT_ID, useEditorStore } from "./editorStore";
@@ -385,21 +386,4 @@ export async function exportLiveDocument(
     content: createAndroidExportZip(bundle),
     androidDiagnostics: bundle.diagnostics,
   };
-}
-
-/** A single inspectable Android bundle shape for every UI export entry point. */
-export function createAndroidExportZip(bundle: AndroidExportBundle): Uint8Array {
-  const report = bundle.diagnostics
-    .map(
-      (diagnostic) =>
-        `[${diagnostic.severity.toUpperCase()}] ${diagnostic.code}: ${diagnostic.message}`,
-    )
-    .join("\n");
-  return createZip([
-    ...bundle.files,
-    {
-      path: "PATHSHIFT_EXPORT.txt",
-      content: report || "Android export completed without diagnostics.",
-    },
-  ]);
 }

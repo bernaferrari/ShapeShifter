@@ -11,7 +11,10 @@
     "format": "oxfmt --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "build:cli": "pnpm --filter @pathshift/cli run build",
+    "test:cli": "pnpm --filter @pathshift/cli run test",
+    "pathshift": "node cli/dist/main.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

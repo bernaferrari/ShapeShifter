@@ -216,7 +216,7 @@ function svgLength(raw: string | null, basis: number, fallback = 0): number {
 }
 
 /** SVG defines stroke percentages relative to the normalized viewport diagonal. */
-function viewportFor(root: Element) {
+export function viewportFor(root: Element) {
   const box = root
     .getAttribute("viewBox")
     ?.trim()
@@ -739,8 +739,10 @@ function walkSvgChildren(
 }
 
 export function importLayersFromSvg(svgText: string, namePrefix = "svg") {
-  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  return importSvgDocument(new DOMParser().parseFromString(svgText, "image/svg+xml"), namePrefix);
+}
 
+export function importSvgDocument(doc: Document, namePrefix = "svg") {
   // ── Resolve <use> references ──
   for (const use of Array.from(doc.querySelectorAll("use"))) {
     const href =

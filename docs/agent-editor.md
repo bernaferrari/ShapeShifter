@@ -48,8 +48,8 @@ When a path already has explicit motion segments, `setPath` updates the first Fr
 
 ## Export contract
 
-Call `pathshift_export` with an explicit `ownerId` and `format`: `json`, `static`, `vector`, `avd`, `lottie`, or `pdf`. JSON contains the full project; the other formats use the requested owner. Static SVG, Vector XML, and PDF use base artwork. AVD and Lottie include timeline animation. Export does not change selection, playhead, revision, or history.
+Call `pathshift_export` with an explicit `ownerId` and `format`: `json`, `static`, `vector`, `avd`, `lottie`, `compose`, `flutter`, or `pdf`. JSON contains the full project; the other formats use the requested owner. Static SVG, Vector XML, and PDF use base artwork. Compose, Flutter, AVD and Lottie include timeline animation. Export does not change selection, playhead, revision, or history.
 
-The response includes capture revision, scope, filename, MIME type, byte length, encoding, content, and fidelity diagnostics. ZIP content uses base64; other content uses UTF-8. Check `ready` and diagnostics before consuming an export. Blocking Android errors return `ready: false` and no content.
+The response includes capture revision, scope, filename, MIME type, byte length, encoding, content, and fidelity diagnostics. ZIP content uses base64; other content uses UTF-8. Check `ready` and diagnostics before consuming an export. Blocking export errors return `ready: false` and no content.
 
 All tools return `{ "ok": true, "result": … }` or `{ "ok": false, "error": { "code": "…", "message": "…" } }`. The interface exposes validated document operations, never arbitrary JavaScript or raw store mutation. Local autosave remains the persistence boundary; export project JSON for a portable backup.

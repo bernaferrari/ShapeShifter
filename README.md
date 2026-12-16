@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://path-shift.vercel.app/"><strong>Open Pathshift →</strong></a>
+  <a href="https://path-shift.vercel.app/"><strong>Open Pathshift →</strong></a> · <a href="docs/agent-cli.md">Use with AI</a>
 </p>
 
 [![Pathshift editor during a play-to-pause path morph, with layers, the timeline at 160 ms, and the property inspector](docs/pathshift-editor.jpg)](https://path-shift.vercel.app/)
@@ -127,13 +127,21 @@ You can also [run Pathshift locally](docs/development.md).
 
 ## Work with an agent
 
-Agents can inspect artwork, evaluate an animation pose, apply validated edits,
-undo changes, and export through WebMCP. A batch of edits becomes one Undo step;
-revision checks and gesture ownership protect work already in progress.
+Use the [CLI, MCP server or TypeScript SDK](docs/agent-cli.md) to create an editable animation from files. Run these commands in a checkout with Node 24 and pnpm.
 
-**Agent tools** in the main menu provides inspection and batch editing in browsers without
-native WebMCP support. See the [agent editing guide](docs/agent-editor.md) for
-available commands and examples.
+```sh
+pnpm install --frozen-lockfile
+pnpm build:cli
+pnpm pathshift morph public/examples/heart.svg public/examples/star.svg --duration 400 --output icon.pathshift
+pnpm pathshift preview icon.pathshift --frames 5 --output poses.png
+pnpm pathshift export icon.pathshift --format compose --output Heart.kt
+```
+
+![Five rendered frames of the heart becoming a star](public/examples/heart.png)
+
+For live editing, open **Agent tools** from the main menu. Pair a local MCP client, use the browser’s WebMCP integration, or paste a validated batch. Each batch becomes one undo step.
+
+[Live editing guide](docs/agent-editor.md) · [Installable skill](public/skills/pathshift/SKILL.md) · [Examples](public/examples) · [Project schema](public/schemas/project.json)
 
 ## Try the heart morph on your phone
 

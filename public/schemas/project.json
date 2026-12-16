@@ -1,0 +1,914 @@
+{
+  "$ref": "#/definitions/Project",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "AnimatableProperty": {
+      "enum": [
+        "pathData",
+        "alpha",
+        "fillColor",
+        "fillAlpha",
+        "strokeColor",
+        "strokeAlpha",
+        "strokeWidth",
+        "trimPathStart",
+        "trimPathEnd",
+        "trimPathOffset",
+        "translateX",
+        "translateY",
+        "scaleX",
+        "scaleY",
+        "rotation",
+        "pivotX",
+        "pivotY"
+      ],
+      "type": "string"
+    },
+    "AnimationClip": {
+      "additionalProperties": false,
+      "properties": {
+        "duration": {
+          "type": "number"
+        },
+        "frameId": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FrameId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "trackIds": {
+          "items": {
+            "$ref": "#/definitions/TrackId"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "duration",
+        "frameId",
+        "trackIds"
+      ],
+      "type": "object"
+    },
+    "AnimationValue": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "Command": {
+      "additionalProperties": false,
+      "properties": {
+        "arcParams": {
+          "additionalProperties": false,
+          "description": "Present for preserved elliptical arcs (rx, ry, xRotation, largeArc, sweep).",
+          "properties": {
+            "largeArc": {
+              "type": "boolean"
+            },
+            "rx": {
+              "type": "number"
+            },
+            "ry": {
+              "type": "number"
+            },
+            "sweep": {
+              "type": "boolean"
+            },
+            "xRotation": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "rx",
+            "ry",
+            "xRotation",
+            "largeArc",
+            "sweep"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/definitions/Point"
+          },
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/definitions/CommandType"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "points"
+      ],
+      "type": "object"
+    },
+    "CommandType": {
+      "description": "Pathshift 2026 - Core Path Types Modern, clean TypeScript representation of SVG paths for morphing.",
+      "enum": [
+        "M",
+        "L",
+        "C",
+        "Q",
+        "A",
+        "Z",
+        "H",
+        "V",
+        "S",
+        "T"
+      ],
+      "type": "string"
+    },
+    "EditorDocument": {
+      "additionalProperties": false,
+      "description": "Canonical authored document used by history, persistence, export, and commands.",
+      "properties": {
+        "clips": {
+          "additionalProperties": {
+            "$ref": "#/definitions/AnimationClip"
+          },
+          "type": "object"
+        },
+        "components": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "frameIds": {
+          "items": {
+            "$ref": "#/definitions/FrameId"
+          },
+          "type": "array"
+        },
+        "frames": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Frame"
+          },
+          "type": "object"
+        },
+        "geometryVersions": {
+          "additionalProperties": {
+            "$ref": "#/definitions/GeometryVersion"
+          },
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "keyframes": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Keyframe"
+          },
+          "type": "object"
+        },
+        "morphMappings": {
+          "additionalProperties": {
+            "$ref": "#/definitions/MorphMapping"
+          },
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nodes": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Node"
+          },
+          "propertyNames": {
+            "description": "Authored scene, immutable geometry, and motion identities."
+          },
+          "type": "object"
+        },
+        "page": {
+          "$ref": "#/definitions/PageMetadata"
+        },
+        "rootClipIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rootNodeIds": {
+          "description": "Nodes that live on the infinite page instead of inside an artboard.",
+          "items": {
+            "$ref": "#/definitions/NodeId"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "pathshift",
+          "type": "string"
+        },
+        "tracks": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Track"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "schema",
+        "frameIds",
+        "frames",
+        "page",
+        "rootNodeIds",
+        "rootClipIds",
+        "nodes",
+        "geometryVersions",
+        "morphMappings",
+        "clips",
+        "tracks",
+        "keyframes"
+      ],
+      "type": "object"
+    },
+    "FillType": {
+      "enum": [
+        "nonZero",
+        "evenOdd"
+      ],
+      "type": "string"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "description": "Frame = positioned container on the infinite canvas (evolution of CanvasFrame).",
+      "properties": {
+        "alpha": {
+          "type": "number"
+        },
+        "autoMirrored": {
+          "type": "boolean"
+        },
+        "childrenNodeIds": {
+          "items": {
+            "$ref": "#/definitions/NodeId"
+          },
+          "type": "array"
+        },
+        "clipIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "heightUnit": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/FrameId"
+        },
+        "minSdk": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "tint": {
+          "type": "string"
+        },
+        "tintMode": {
+          "type": "string"
+        },
+        "viewportHeight": {
+          "type": "number"
+        },
+        "viewportWidth": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "widthUnit": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height",
+        "alpha",
+        "childrenNodeIds",
+        "clipIds"
+      ],
+      "type": "object"
+    },
+    "FrameId": {
+      "type": "string"
+    },
+    "GeometryVersion": {
+      "additionalProperties": false,
+      "description": "Immutable versioned geometry. Commands keep stable IDs.",
+      "properties": {
+        "createdAt": {
+          "type": "number"
+        },
+        "id": {
+          "$ref": "#/definitions/GeometryVersionId"
+        },
+        "pathData": {
+          "$ref": "#/definitions/PathData"
+        },
+        "sourceHash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "pathData",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "GeometryVersionId": {
+      "type": "string"
+    },
+    "Gradient": {
+      "additionalProperties": false,
+      "description": "Optional gradient fill for a path layer. When present on a Layer it takes precedence over the solid `fillColor` for both rendering and export. Existing gradients express their spatial values in the path's bounding box (`objectBoundingBox`). A `userSpace` gradient instead uses the artboard / Android viewport coordinate system, which preserves imported Android endpoints exactly.",
+      "properties": {
+        "angle": {
+          "description": "Linear only: direction in degrees. 0 = left→right, 90 = top→bottom.",
+          "type": "number"
+        },
+        "coordinateSpace": {
+          "$ref": "#/definitions/GradientCoordinateSpace",
+          "description": "Defaults to `objectBoundingBox`, as specified by SVG."
+        },
+        "cx": {
+          "description": "Radial only: center in `coordinateSpace` units (default 0.5/0.5).",
+          "type": "number"
+        },
+        "cy": {
+          "type": "number"
+        },
+        "r": {
+          "description": "Radial only: radius in `coordinateSpace` units (default 0.5).",
+          "type": "number"
+        },
+        "stops": {
+          "description": ">= 2 stops, kept sorted by offset.",
+          "items": {
+            "$ref": "#/definitions/GradientStop"
+          },
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/definitions/GradientType"
+        },
+        "x1": {
+          "description": "Linear-only exact endpoints. When all four are present they take precedence over `angle`; their units are determined by `coordinateSpace`.",
+          "type": "number"
+        },
+        "x2": {
+          "type": "number"
+        },
+        "y1": {
+          "type": "number"
+        },
+        "y2": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "stops"
+      ],
+      "type": "object"
+    },
+    "GradientCoordinateSpace": {
+      "description": "The coordinate system used by a gradient's spatial values.\n\nExisting documents omit this value and therefore retain the original object-bounding-box behavior. Android VectorDrawable imports use `userSpace` because Android's gradient endpoints live in viewport space.",
+      "enum": [
+        "objectBoundingBox",
+        "userSpace"
+      ],
+      "type": "string"
+    },
+    "GradientStop": {
+      "additionalProperties": false,
+      "description": "A single gradient color stop. `offset` is 0..1, `opacity` (0..1) defaults to 1.",
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "offset",
+        "color"
+      ],
+      "type": "object"
+    },
+    "GradientType": {
+      "enum": [
+        "linear",
+        "radial"
+      ],
+      "type": "string"
+    },
+    "Keyframe": {
+      "additionalProperties": false,
+      "properties": {
+        "geometryVersionId": {
+          "$ref": "#/definitions/GeometryVersionId",
+          "description": "Immutable path geometry when this is a pathData keyframe."
+        },
+        "id": {
+          "$ref": "#/definitions/KeyframeId"
+        },
+        "interpolator": {
+          "description": "Named Android interpolator or a lossless custom cubic/path value.",
+          "type": "string"
+        },
+        "morphMappingId": {
+          "$ref": "#/definitions/MorphMappingId"
+        },
+        "segmentId": {
+          "description": "Authored segment identity, preserving disjoint timing and per-segment easing.",
+          "type": "string"
+        },
+        "time": {
+          "type": "number"
+        },
+        "value": {
+          "$ref": "#/definitions/AnimationValue"
+        }
+      },
+      "required": [
+        "id",
+        "time",
+        "value",
+        "segmentId"
+      ],
+      "type": "object"
+    },
+    "KeyframeId": {
+      "type": "string"
+    },
+    "MorphAlignment": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "compatible": {
+              "type": "boolean"
+            },
+            "fromSignature": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "prepared",
+              "type": "string"
+            },
+            "toSignature": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fromSignature",
+            "toSignature",
+            "compatible"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "aligned-endpoints",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MorphMapping": {
+      "additionalProperties": false,
+      "description": "Explicit morph correspondence (output of prepareForMorph).",
+      "properties": {
+        "alignments": {
+          "$ref": "#/definitions/MorphAlignment"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "fromGeometryId": {
+          "$ref": "#/definitions/GeometryVersionId"
+        },
+        "id": {
+          "$ref": "#/definitions/MorphMappingId"
+        },
+        "polePositions": {
+          "items": {
+            "$ref": "#/definitions/Point"
+          },
+          "type": "array"
+        },
+        "toGeometryId": {
+          "$ref": "#/definitions/GeometryVersionId"
+        }
+      },
+      "required": [
+        "id",
+        "alignments",
+        "polePositions",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "MorphMappingId": {
+      "type": "string"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "description": "Scene graph node (replaces much of the old Layer role).",
+      "properties": {
+        "alpha": {
+          "type": "number"
+        },
+        "androidName": {
+          "description": "Android's target name. Kept stable independently from the display name.",
+          "type": "string"
+        },
+        "childrenIds": {
+          "items": {
+            "$ref": "#/definitions/NodeId"
+          },
+          "type": "array"
+        },
+        "fromGeometryVersionId": {
+          "$ref": "#/definitions/GeometryVersionId",
+          "description": "Authored endpoint geometry; these prevent a project round trip from erasing morphs."
+        },
+        "geometryVersionId": {
+          "$ref": "#/definitions/GeometryVersionId",
+          "description": "Editable/base path geometry for path and clip-path nodes."
+        },
+        "id": {
+          "$ref": "#/definitions/NodeId"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "morphMappingId": {
+          "$ref": "#/definitions/MorphMappingId",
+          "description": "Inspectable prepare-for-morph result for this path node."
+        },
+        "name": {
+          "type": "string"
+        },
+        "parentId": {
+          "$ref": "#/definitions/NodeId"
+        },
+        "style": {
+          "$ref": "#/definitions/PathStyle"
+        },
+        "toGeometryVersionId": {
+          "$ref": "#/definitions/GeometryVersionId"
+        },
+        "transform": {
+          "$ref": "#/definitions/NodeTransform"
+        },
+        "type": {
+          "enum": [
+            "group",
+            "path",
+            "clipPath",
+            "boolean",
+            "componentInstance"
+          ],
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "visible",
+        "locked",
+        "transform",
+        "style",
+        "alpha"
+      ],
+      "type": "object"
+    },
+    "NodeId": {
+      "description": "Authored scene, immutable geometry, and motion identities.",
+      "type": "string"
+    },
+    "NodeTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "pivotX": {
+          "type": "number"
+        },
+        "pivotY": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "scaleX": {
+          "type": "number"
+        },
+        "scaleY": {
+          "type": "number"
+        },
+        "translateX": {
+          "type": "number"
+        },
+        "translateY": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "translateX",
+        "translateY",
+        "scaleX",
+        "scaleY",
+        "rotation",
+        "pivotX",
+        "pivotY"
+      ],
+      "type": "object"
+    },
+    "PageMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "type": "number"
+        },
+        "autoMirrored": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "number"
+        },
+        "heightUnit": {
+          "type": "string"
+        },
+        "minSdk": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "tint": {
+          "type": "string"
+        },
+        "tintMode": {
+          "type": "string"
+        },
+        "viewportHeight": {
+          "type": "number"
+        },
+        "viewportWidth": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "widthUnit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "width",
+        "height",
+        "alpha"
+      ],
+      "type": "object"
+    },
+    "PathData": {
+      "additionalProperties": false,
+      "properties": {
+        "_string": {
+          "type": "string"
+        },
+        "subPaths": {
+          "items": {
+            "$ref": "#/definitions/SubPath"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "subPaths"
+      ],
+      "type": "object"
+    },
+    "PathStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "fillAlpha": {
+          "type": "number"
+        },
+        "fillColor": {
+          "type": "string"
+        },
+        "fillGradient": {
+          "$ref": "#/definitions/Gradient"
+        },
+        "fillType": {
+          "$ref": "#/definitions/FillType"
+        },
+        "pathData": {
+          "$ref": "#/definitions/PathData"
+        },
+        "strokeAlpha": {
+          "type": "number"
+        },
+        "strokeColor": {
+          "type": "string"
+        },
+        "strokeDasharray": {
+          "type": "string"
+        },
+        "strokeLinecap": {
+          "$ref": "#/definitions/StrokeLineCap"
+        },
+        "strokeLinejoin": {
+          "$ref": "#/definitions/StrokeLineJoin"
+        },
+        "strokeMiterLimit": {
+          "type": "number"
+        },
+        "strokeWidth": {
+          "type": "number"
+        },
+        "trimPathEnd": {
+          "type": "number"
+        },
+        "trimPathOffset": {
+          "type": "number"
+        },
+        "trimPathStart": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "activeOwnerId": {
+          "type": "string"
+        },
+        "document": {
+          "$ref": "#/definitions/EditorDocument"
+        },
+        "format": {
+          "const": "pathshift",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "document"
+      ],
+      "type": "object"
+    },
+    "StrokeLineCap": {
+      "enum": [
+        "butt",
+        "square",
+        "round"
+      ],
+      "type": "string"
+    },
+    "StrokeLineJoin": {
+      "enum": [
+        "miter",
+        "round",
+        "bevel"
+      ],
+      "type": "string"
+    },
+    "SubPath": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "$ref": "#/definitions/Command"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "commands"
+      ],
+      "type": "object"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "description": "Unified animation primitive.",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/TrackId"
+        },
+        "keyframeIds": {
+          "items": {
+            "$ref": "#/definitions/KeyframeId"
+          },
+          "type": "array"
+        },
+        "target": {
+          "additionalProperties": false,
+          "properties": {
+            "nodeId": {
+              "$ref": "#/definitions/NodeId"
+            },
+            "property": {
+              "$ref": "#/definitions/AnimatableProperty"
+            }
+          },
+          "required": [
+            "nodeId",
+            "property"
+          ],
+          "type": "object"
+        },
+        "valueType": {
+          "$ref": "#/definitions/TrackValueType"
+        }
+      },
+      "required": [
+        "id",
+        "target",
+        "valueType",
+        "keyframeIds"
+      ],
+      "type": "object"
+    },
+    "TrackId": {
+      "type": "string"
+    },
+    "TrackValueType": {
+      "enum": [
+        "number",
+        "color",
+        "path"
+      ],
+      "type": "string"
+    }
+  }
+}

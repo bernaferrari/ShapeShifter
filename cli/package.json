@@ -1,0 +1,41 @@
+{
+  "name": "@pathshift/cli",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "bin": {
+    "pathshift": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/types/cli/src/sdk.d.ts",
+  "exports": {
+    "types": "./dist/types/cli/src/sdk.d.ts",
+    "import": "./dist/sdk.js"
+  },
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.sdk.json",
+    "prepack": "pnpm run build",
+    "test": "pnpm run build && node --test test.mjs",
+    "schema": "ts-json-schema-generator --path src/project.ts --type Project --tsconfig ../tsconfig.json --no-type-check -o ../public/schemas/project.json",
+    "examples": "pnpm run build && node examples.mjs",
+    "test:live": "node browser.mjs",
+    "resources": "pnpm run schema && node build.mjs && node resources.mjs && pnpm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "linkedom": "^0.18.15",
+    "sharp": "0.35.6",
+    "ws": "^8.23.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "ts-json-schema-generator": "^2.10.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
