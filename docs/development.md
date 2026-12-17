@@ -20,7 +20,7 @@ pnpm build
 pnpm start
 ```
 
-Set `NEXT_PUBLIC_SITE_URL` to the public origin (for example, `https://your-domain.example`) when deploying. Vercel's production URL is detected automatically. This resolves the canonical link and Open Graph/Twitter share-image URLs. The generated share card lives in `app/opengraph-image.tsx`; `app/icon.svg`, `app/favicon.ico`, and `app/apple-icon.tsx` supply the browser and iPhone icons.
+Set `NEXT_PUBLIC_SITE_URL` to the public origin (for example, `https://your-domain.example`) when deploying. Vercel's production URL is detected automatically. This resolves the canonical link and Open Graph/Twitter share-image URLs. The generated share card lives in `app/opengraph-image.tsx`; `app/layout.tsx` links to `public/pathshift.png`, `public/icon.svg`, and `public/apple-touch-icon.png`. The fallback is `public/favicon.ico`.
 
 The README screenshot and the share card show the real editor. To refresh both after a UI change, serve a production build on port 3077 (`pnpm build && pnpm start --port 3077`), run `node scripts/capture-docs-screenshots.mjs` (or set `PATHSHIFT_PREVIEW_URL`), then rebuild.
 
