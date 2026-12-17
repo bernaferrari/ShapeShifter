@@ -3,6 +3,7 @@ packages:
   - cli
 
 allowBuilds:
+  esbuild: true
   sharp: true
 
 minimumReleaseAgeExclude:
